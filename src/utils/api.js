@@ -28,10 +28,11 @@ export const api = {
     }
   },
 
-  get: async (endpoint) => {
+  get: async (endpoint, fetchOptions = {}) => {
     try {
       const response = await fetch(`${API_URL}${endpoint}`, {
-        headers: getHeaders()
+        headers: getHeaders(),
+        ...fetchOptions
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.detail || data.message || 'API request failed');

@@ -491,16 +491,60 @@ function bindShellEvents() {
   });
 }
 
-function initApp() {
+function setBootProgress(pct, label) {
+  const bar = document.getElementById('tv-boot-bar');
+  const statusEl = document.getElementById('tv-boot-status');
+  const pctEl = document.getElementById('tv-boot-pct');
+  const clamped = Math.max(0, Math.min(100, Math.round(Number(pct) || 0)));
+  if (bar) bar.style.width = `${clamped}%`;
+  if (statusEl && label) statusEl.textContent = label;
+  if (pctEl) pctEl.textContent = `${clamped}%`;
+}
+
+let bootDismissed = false;
+function dismissBootLoader() {
+  if (bootDismissed) return;
+  bootDismissed = true;
+  setBootProgress(100, 'TERMINAL READY');
+  const loader = document.getElementById('tv-boot-loader');
+  if (!loader) return;
+  setTimeout(() => {
+    loader.classList.add('tv-boot-exit');
+    setTimeout(() => loader.remove(), 650);
+  }, 120);
+}
+
+async function initApp() {
+  const bootStart = performance.now();
+  const minShowcaseMs = 1700;
+  const hardFallbackTimer = setTimeout(() => {
+    dismissBootLoader();
+  }, 3500);
+
+  setBootProgress(28, 'INITIALIZING OBSIDIAN CANVAS');
   migrateLegacyStorage();
   initToasts();
   renderShellDOM();
   bindShellEvents();
   refreshDailyLossGuard();
-  refreshBackendHealth();
+
+  await new Promise(r => setTimeout(r, 320));
+  setBootProgress(64, 'CONNECTING MT5 & YFINANCE FEED');
+  const healthPromise = refreshBackendHealth();
+  await Promise.race([healthPromise, new Promise(r => setTimeout(r, 700))]);
   setInterval(refreshBackendHealth, 25000);
 
-  navigateTo('terminal');
+  setBootProgress(86, 'INITIALIZING LIGHTGBM ENGINE');
+  await Promise.race([navigateTo('terminal'), new Promise(r => setTimeout(r, 700))]);
+
+  const elapsed = performance.now() - bootStart;
+  const remaining = Math.max(0, minShowcaseMs - elapsed);
+  if (remaining > 0) {
+    await new Promise(r => setTimeout(r, remaining));
+  }
+
+  clearTimeout(hardFallbackTimer);
+  dismissBootLoader();
 }
 
 document.addEventListener('DOMContentLoaded', initApp);

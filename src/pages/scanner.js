@@ -16,24 +16,47 @@ import { icon } from '../utils/icons.js';
 
 let cachedScanResults = {};
 let lastScanTime = null;
+let lastIstSession = null;
+
+function getClientIstSession() {
+  const now = new Date();
+  const utcMins = now.getUTCHours() * 60 + now.getUTCMinutes();
+  if (utcMins >= 780 && utcMins < 1020) {
+    return { session: 'LONDON_NY_OVERLAP', label: 'Peak Liquidity (6:30\u201310:30 PM IST)', min_prob: 38.0 };
+  }
+  if ((utcMins >= 450 && utcMins < 780) || (utcMins >= 1020 && utcMins < 1080)) {
+    return { session: 'ACTIVE_SESSION', label: 'Active Session (IST)', min_prob: 38.0 };
+  }
+  if (utcMins >= 1080 || utcMins < 30) {
+    return { session: 'THIN_OVERNIGHT', label: 'Low-Liquidity Overnight (11:30 PM\u20136:00 AM IST)', min_prob: 44.0 };
+  }
+  return { session: 'ASIAN_SESSION', label: 'Asian Session (6:00 AM\u20131:00 PM IST)', min_prob: 40.0 };
+}
 
 export async function renderScanner(container, opts = {}) {
   let disposed = false;
   let activeCategory = 'all';
   let activeTimeframe = '1h';
   let scanning = false;
+  if (!lastIstSession) lastIstSession = getClientIstSession();
 
   container.innerHTML = `
     <div class="workspace-scroll">
       <div class="workspace-header">
         <div>
-          <h1 class="workspace-title">Signal Scanner</h1>
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+            <h1 class="workspace-title">Signal Scanner</h1>
+            <span class="status-pill ${lastIstSession.session === 'LONDON_NY_OVERLAP' ? 'win' : lastIstSession.session === 'THIN_OVERNIGHT' ? 'pending' : 'info'}" id="scanner-ist-badge">
+              ${escapeHtml(lastIstSession.label)}
+            </span>
+          </div>
           <div class="workspace-subtitle" id="scanner-subtitle">
-            Batch-screen all 12 Forex, Gold, Crypto &amp; Equity tickers through LightGBM + yfinance confluence.
+            Batch-screen all 12 Forex, Gold, Crypto &amp; Equity tickers through LightGBM + MT5 / yfinance confluence.
           </div>
         </div>
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
           <select class="obs-select mono" id="scanner-tf-select" style="width:92px;">
+            <option value="5m">5m</option>
             <option value="15m">15m</option>
             <option value="1h" selected>1h</option>
             <option value="4h">4h</option>
@@ -130,14 +153,26 @@ export async function renderScanner(container, opts = {}) {
       const fillClass = mlProb >= 48 ? 'high' : mlProb >= 38 ? 'medium' : 'low';
       const isHold = r.signal === 'HOLD';
       const primaryReason = r.reasons?.[0] || 'LightGBM evaluation complete.';
+      const mtfBias = r.mtf_bias ? String(r.mtf_bias).toUpperCase() : null;
+      const mtfPillCls = mtfBias === 'BULLISH' ? 'win' : mtfBias === 'BEARISH' ? 'loss' : 'pending';
+      const spreadVal = r.spread ?? r.spread_guard?.spread;
+      const spreadBlocked = Boolean(r.spread_guard?.blocked);
+      const spDecimals = (asset.key === 'XAUUSD' || asset.key === 'USDJPY' || asset.key === 'BTCUSDT') ? 2 : 5;
+      const spreadLabel = spreadBlocked
+        ? `Spread ${spreadVal != null ? Number(spreadVal).toFixed(spDecimals) : ''} BLOCKED`
+        : spreadVal != null
+        ? `Spread ${Number(spreadVal).toFixed(spDecimals)}`
+        : (r.data_source === 'mt5_live' ? 'MT5 Live' : 'yf Feed');
 
       return `
         <article class="scanner-card">
           <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
             <div>
-              <div style="display:flex;align-items:center;gap:8px;">
+              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
                 <span style="font-size:15px;font-weight:700;">${escapeHtml(asset.symbol)}</span>
                 <span class="status-pill">${asset.category.toUpperCase()}</span>
+                ${mtfBias ? `<span class="status-pill ${mtfPillCls}">H1 ${escapeHtml(mtfBias)}</span>` : ''}
+                <span class="status-pill ${spreadBlocked ? 'loss' : r.data_source === 'mt5_live' ? 'win' : ''}">${escapeHtml(spreadLabel)}</span>
               </div>
               <div style="font-size:11px;color:var(--text-muted);margin-top:2px;">
                 ${escapeHtml(asset.name)} &bull; ${escapeHtml(r.timeframe || activeTimeframe)} &bull; ${formatDataAge(r.data_age_seconds)}
@@ -222,6 +257,15 @@ export async function renderScanner(container, opts = {}) {
         try {
           const res = await api.post('/predict/analyze', { pair, timeframe: activeTimeframe });
           cachedScanResults[pair] = res;
+          if (res?.ist_session?.label && !disposed) {
+            lastIstSession = res.ist_session;
+            const badge = document.getElementById('scanner-ist-badge');
+            if (badge) {
+              const sKey = res.ist_session.session;
+              badge.className = `status-pill ${sKey === 'LONDON_NY_OVERLAP' ? 'win' : sKey === 'THIN_OVERNIGHT' ? 'pending' : 'info'}`;
+              badge.textContent = res.ist_session.label;
+            }
+          }
         } catch (err) {
           cachedScanResults[pair] = { success: false, pair, error: err.message };
         }

@@ -23,7 +23,8 @@ import { appState, getRiskSettings, saveRiskSettings, refreshDailyLossGuard } fr
 
 // In-memory session caches
 const watchlistQuotes = {};
-let lastVisionUpload = null; // { base64, mimeType, fileName, dataUrl, uploadId, status }
+let lastVisionUpload = null; // { base64, mimeType, fileName, dataUrl, uploadId, status, statusMessage, pixelSummary }
+let currentImageLoggedId = null;
 
 function calculateEmaArray(candles, period = 20) {
   if (!candles.length) return [];
@@ -167,6 +168,9 @@ export async function renderTerminal(container, opts = {}) {
                 </div>
               </div>
               <img id="vision-preview-img" class="vision-preview-img" alt="Uploaded chart screenshot preview" />
+              <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding-top:2px;">
+                <span class="status-pill info" id="vision-upload-status-pill">Ready — select or paste a screenshot</span>
+              </div>
             </div>
           </div>
         </div>
@@ -174,8 +178,10 @@ export async function renderTerminal(container, opts = {}) {
         <!-- Bottom Confluence Strip -->
         <div class="confluence-strip" id="term-confluence-strip">
           <div class="confluence-top-row">
-            <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
               <span class="signal-badge sig-hold" id="conf-signal-badge">HOLD</span>
+              <span class="status-pill" id="conf-h1-pill" style="display:none;">H1 Bias: --</span>
+              <span class="status-pill info" id="conf-session-pill" style="display:none;">IST Session: --</span>
               <div style="min-width:170px;">
                 <div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:3px;">
                   <span class="text-secondary">LightGBM Win Prob</span>
@@ -199,6 +205,10 @@ export async function renderTerminal(container, opts = {}) {
               <div class="conf-metric">
                 <span class="conf-metric-label">EMA-20</span>
                 <span class="conf-metric-val" id="conf-ema20">--</span>
+              </div>
+              <div class="conf-metric">
+                <span class="conf-metric-label">MT5 Spread</span>
+                <span class="conf-metric-val" id="conf-spread">--</span>
               </div>
               <div class="conf-metric">
                 <span class="conf-metric-label">UTC Age</span>
@@ -229,6 +239,10 @@ export async function renderTerminal(container, opts = {}) {
           <div style="display:flex;align-items:center;justify-content:space-between;">
             <span style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:var(--text-secondary);">Trade Levels</span>
             <span class="mono text-muted" style="font-size:11px;" id="exec-pair-label">--</span>
+          </div>
+
+          <div id="xau-futures-banner" style="display:none;background:var(--caution-muted);border:1px solid rgba(245,158,11,0.42);color:var(--caution);border-radius:var(--radius-sm);padding:8px 10px;font-size:11px;line-height:1.45;font-weight:600;">
+            &#9888; yfinance Gold Futures (GC=F) active (~$35 above Spot Gold). Open Octa/JustMarkets MT5 before executing live XAU/USD trades.
           </div>
 
           <div class="levels-2x2">
@@ -514,6 +528,13 @@ export async function renderTerminal(container, opts = {}) {
     await Promise.all([worker(), worker(), worker(), worker()]);
   }
 
+  function updateGoldSafetyBanner() {
+    const banner = document.getElementById('xau-futures-banner');
+    if (banner) {
+      banner.style.display = (activePair === 'XAUUSD' && activeDataSource !== 'mt5_live') ? 'block' : 'none';
+    }
+  }
+
   function updateHeaderTicker() {
     const meta = getAssetMeta(activePair);
     const symEl = document.getElementById('term-pair-symbol');
@@ -526,6 +547,7 @@ export async function renderTerminal(container, opts = {}) {
     if (symEl) symEl.textContent = meta.symbol;
     if (legEl) legEl.textContent = `${meta.symbol} • ${activeTimeframe}`;
     if (execLabel) execLabel.textContent = `${meta.symbol} (${activeTimeframe})`;
+    updateGoldSafetyBanner();
 
     // Feed source pill
     if (feedPill) {
@@ -749,17 +771,57 @@ export async function renderTerminal(container, opts = {}) {
     const rsiEl = document.getElementById('conf-rsi');
     const macdEl = document.getElementById('conf-macd');
     const emaEl = document.getElementById('conf-ema20');
+    const spreadEl = document.getElementById('conf-spread');
     const ageEl = document.getElementById('conf-age');
+    const h1Pill = document.getElementById('conf-h1-pill');
+    const sessionPill = document.getElementById('conf-session-pill');
+
+    if (h1Pill) {
+      if ((activeTimeframe === '5m' || activeTimeframe === '15m') && analysis.mtf_bias) {
+        const b = String(analysis.mtf_bias).toUpperCase();
+        h1Pill.style.display = 'inline-flex';
+        h1Pill.className = `status-pill ${b === 'BULLISH' ? 'win' : b === 'BEARISH' ? 'loss' : 'pending'}`;
+        h1Pill.textContent = `H1 Bias: ${b}`;
+      } else {
+        h1Pill.style.display = 'none';
+      }
+    }
+
+    if (sessionPill) {
+      if (analysis.ist_session?.label) {
+        const sKey = analysis.ist_session.session;
+        sessionPill.style.display = 'inline-flex';
+        sessionPill.className = `status-pill ${sKey === 'LONDON_NY_OVERLAP' ? 'win' : sKey === 'THIN_OVERNIGHT' ? 'pending' : 'info'}`;
+        sessionPill.textContent = analysis.ist_session.label;
+      } else {
+        sessionPill.style.display = 'none';
+      }
+    }
 
     if (rsiEl) rsiEl.textContent = ind.rsi != null ? Number(ind.rsi).toFixed(1) : ind.rsi_reading || '--';
     if (macdEl) macdEl.textContent = ind.macd != null ? Number(ind.macd).toFixed(5) : '--';
     if (emaEl) emaEl.textContent = ind.ema_20 != null ? formatPrice(activePair, ind.ema_20) : '--';
+    if (spreadEl) {
+      const spVal = analysis.spread ?? analysis.spread_guard?.spread;
+      const blocked = Boolean(analysis.spread_guard?.blocked);
+      if (spVal != null) {
+        const spDecimals = (activePair === 'XAUUSD' || activePair === 'USDJPY' || activePair === 'BTCUSDT') ? 2 : 5;
+        spreadEl.textContent = blocked ? `${Number(spVal).toFixed(spDecimals)} BLOCKED` : `${Number(spVal).toFixed(spDecimals)} OK`;
+        spreadEl.style.color = blocked ? 'var(--bearish)' : 'var(--bullish)';
+      } else {
+        spreadEl.textContent = 'N/A (yf)';
+        spreadEl.style.color = 'var(--text-muted)';
+      }
+    }
     if (ageEl) ageEl.textContent = analysis.data_age_seconds != null ? formatDataAge(analysis.data_age_seconds) : 'Live';
 
     const reasonsEl = document.getElementById('conf-reasons');
     if (reasonsEl) {
       const reasons = [...(analysis.reasons || [])];
       if (analysis.upload?.visual_summary) reasons.push(analysis.upload.visual_summary);
+      else if (lastVisionUpload?.uploadId && lastVisionUpload?.pixelSummary && viewMode === 'vision') {
+        reasons.push(lastVisionUpload.pixelSummary);
+      }
       reasonsEl.innerHTML = reasons.slice(0, 6).map(r => `
         <div class="reason-line">
           <span class="reason-dot"></span>
@@ -770,18 +832,17 @@ export async function renderTerminal(container, opts = {}) {
 
     applyChartLevels(activePair, analysis);
     updateExecutionDock();
+    updateGoldSafetyBanner();
 
     if (analysis.upload?.upload_id) {
+      currentImageLoggedId = analysis.upload.upload_id;
       lastVisionUpload = {
         ...(lastVisionUpload || {}),
         uploadId: analysis.upload.upload_id,
-        status: analysis.upload.training_log_status || 'pending',
+        status: 'saved',
+        statusMessage: `Saved to Training Log (ID: ${analysis.upload.upload_id}) — label in Strategy Lab`,
       };
-      const badge = document.getElementById('vision-log-badge');
-      if (badge) {
-        badge.className = 'status-pill win';
-        badge.innerHTML = `${icon('check', 12)} <span>Saved to LightGBM Training Log (#${escapeHtml(analysis.upload.upload_id)})</span>`;
-      }
+      showVisionPreview();
     }
   }
 
@@ -799,7 +860,12 @@ export async function renderTerminal(container, opts = {}) {
     }
 
     try {
-      const imgPayload = (includeImage || (viewMode === 'vision' && lastVisionUpload)) ? lastVisionUpload : null;
+      const shouldUploadImage = Boolean(
+        (includeImage || (viewMode === 'vision' && lastVisionUpload)) &&
+        lastVisionUpload?.base64 &&
+        !currentImageLoggedId
+      );
+      const imgPayload = shouldUploadImage ? lastVisionUpload : null;
       const result = await analyzeChart(
         imgPayload?.base64 || null,
         imgPayload?.mimeType || 'image/png',
@@ -814,6 +880,8 @@ export async function renderTerminal(container, opts = {}) {
       if (imgPayload?.base64) {
         saveAnalysisToHistory(imgPayload.base64, imgPayload.mimeType, getAssetMeta(targetPair).symbol, targetTf, result);
         window.showToast?.(`Screenshot analyzed & logged (${result.upload?.upload_id || 'saved'})`, 'success');
+      } else if (viewMode === 'vision' && currentImageLoggedId && lastVisionUpload?.base64) {
+        window.showToast?.(`${getAssetMeta(targetPair).symbol}: ${result.signals.recommendation} (using logged upload ${currentImageLoggedId})`, 'info');
       } else {
         window.showToast?.(`${getAssetMeta(targetPair).symbol}: ${result.signals.recommendation} (${result.ml_win_probability ?? result.signals.confidence_pct}%)`, 'info');
       }
@@ -843,6 +911,57 @@ export async function renderTerminal(container, opts = {}) {
     }
   }
 
+  async function autoLogSelectedImage(uploadSnapshot, targetPair, targetTf) {
+    try {
+      const imgRes = await api.post('/predict/image', {
+        image_base64: uploadSnapshot.base64,
+        pair: targetPair,
+        timeframe: targetTf,
+      });
+      if (disposed || lastVisionUpload !== uploadSnapshot) return;
+
+      currentImageLoggedId = imgRes?.upload_id || null;
+      uploadSnapshot.uploadId = currentImageLoggedId;
+      uploadSnapshot.status = currentImageLoggedId ? 'saved' : 'error';
+      uploadSnapshot.statusMessage = currentImageLoggedId
+        ? `Saved to Training Log (ID: ${currentImageLoggedId}) \u2014 label in Strategy Lab`
+        : 'Log failed: missing upload_id';
+      uploadSnapshot.pixelSummary = imgRes?.summary || '';
+      showVisionPreview();
+
+      if (currentImageLoggedId) {
+        window.showToast?.(`Saved to Training Log (ID: ${currentImageLoggedId})`, 'success');
+      }
+
+      // Immediately populate analysis & confluence without duplicating POST /predict/image
+      await runSetupAnalysis(false);
+      if (!disposed && lastVisionUpload === uploadSnapshot && latestAnalysis) {
+        saveAnalysisToHistory(
+          uploadSnapshot.base64,
+          uploadSnapshot.mimeType,
+          getAssetMeta(targetPair).symbol,
+          targetTf,
+          {
+            ...latestAnalysis,
+            upload: {
+              upload_id: currentImageLoggedId,
+              training_log_status: imgRes?.training_log_status || 'pending',
+              visual_summary: imgRes?.summary || '',
+            },
+          }
+        );
+      }
+    } catch (err) {
+      if (disposed || lastVisionUpload !== uploadSnapshot) return;
+      currentImageLoggedId = null;
+      uploadSnapshot.uploadId = null;
+      uploadSnapshot.status = 'error';
+      uploadSnapshot.statusMessage = `Log failed: ${err.message}`;
+      showVisionPreview();
+      window.showToast?.(`Screenshot log failed: ${err.message}`, 'error');
+    }
+  }
+
   function handleSelectedImageFile(file) {
     if (!file) return;
     if (!file.type.startsWith('image/')) {
@@ -858,17 +977,21 @@ export async function renderTerminal(container, opts = {}) {
     reader.onload = () => {
       const dataUrl = String(reader.result || '');
       const base64 = dataUrl.includes(',') ? dataUrl.split(',')[1] : dataUrl;
-      lastVisionUpload = {
+      currentImageLoggedId = null;
+      const uploadSnapshot = {
         base64,
         mimeType: file.type || 'image/png',
         fileName: file.name || `clipboard_${Date.now()}.png`,
         dataUrl,
         uploadId: null,
-        status: 'ready',
+        status: 'uploading',
+        statusMessage: 'Saving screenshot to Training Log...',
+        pixelSummary: '',
       };
-      showVisionPreview();
+      lastVisionUpload = uploadSnapshot;
       setViewMode('vision');
-      runSetupAnalysis(true);
+      showVisionPreview();
+      autoLogSelectedImage(uploadSnapshot, activePair, activeTimeframe);
     };
     reader.readAsDataURL(file);
   }
@@ -879,6 +1002,7 @@ export async function renderTerminal(container, opts = {}) {
     const img = document.getElementById('vision-preview-img');
     const nameEl = document.getElementById('vision-filename');
     const badge = document.getElementById('vision-log-badge');
+    const bottomPill = document.getElementById('vision-upload-status-pill');
     if (!dropzone || !card || !img) return;
 
     if (lastVisionUpload) {
@@ -886,15 +1010,28 @@ export async function renderTerminal(container, opts = {}) {
       card.style.display = 'flex';
       img.src = lastVisionUpload.dataUrl;
       if (nameEl) nameEl.textContent = lastVisionUpload.fileName;
-      if (badge) {
-        if (lastVisionUpload.uploadId) {
-          badge.className = 'status-pill win';
-          badge.innerHTML = `${icon('check', 12)} <span>Saved to LightGBM Training Log (#${escapeHtml(lastVisionUpload.uploadId)})</span>`;
+
+      const st = lastVisionUpload.status;
+      const msg = lastVisionUpload.statusMessage || 'Queued for LightGBM Training Log';
+      const applyPillState = (el) => {
+        if (!el) return;
+        if (st === 'saved' && lastVisionUpload.uploadId) {
+          el.className = 'status-pill win';
+          el.innerHTML = `${icon('check', 12)} <span>${escapeHtml(msg)}</span>`;
+        } else if (st === 'error') {
+          el.className = 'status-pill loss';
+          el.innerHTML = `${icon('alert', 12)} <span>${escapeHtml(msg)}</span>`;
+        } else if (st === 'uploading') {
+          el.className = 'status-pill info';
+          el.innerHTML = `<span class="spinner" style="width:11px;height:11px;border-width:1.5px;"></span> <span>${escapeHtml(msg)}</span>`;
         } else {
-          badge.className = 'status-pill info';
-          badge.innerHTML = `${icon('sparkles', 12)} <span>Queued for LightGBM Training Log</span>`;
+          el.className = 'status-pill info';
+          el.innerHTML = `${icon('sparkles', 12)} <span>${escapeHtml(msg)}</span>`;
         }
-      }
+      };
+
+      applyPillState(badge);
+      applyPillState(bottomPill);
     } else {
       dropzone.style.display = 'flex';
       card.style.display = 'none';
@@ -998,15 +1135,16 @@ export async function renderTerminal(container, opts = {}) {
     e.target.value = '';
   });
 
+  const visionStage = document.getElementById('term-vision-stage');
   const dropzone = document.getElementById('term-vision-dropzone');
-  dropzone?.addEventListener('dragover', (e) => {
+  visionStage?.addEventListener('dragover', (e) => {
     e.preventDefault();
-    dropzone.classList.add('dragover');
+    dropzone?.classList.add('dragover');
   });
-  dropzone?.addEventListener('dragleave', () => dropzone.classList.remove('dragover'));
-  dropzone?.addEventListener('drop', (e) => {
+  visionStage?.addEventListener('dragleave', () => dropzone?.classList.remove('dragover'));
+  visionStage?.addEventListener('drop', (e) => {
     e.preventDefault();
-    dropzone.classList.remove('dragover');
+    dropzone?.classList.remove('dragover');
     if (e.dataTransfer?.files?.[0]) handleSelectedImageFile(e.dataTransfer.files[0]);
   });
 
@@ -1027,10 +1165,11 @@ export async function renderTerminal(container, opts = {}) {
 
   document.getElementById('vision-clear-btn')?.addEventListener('click', () => {
     lastVisionUpload = null;
+    currentImageLoggedId = null;
     showVisionPreview();
   });
-  document.getElementById('vision-run-btn')?.addEventListener('click', () => runSetupAnalysis(true));
-  document.getElementById('term-analyze-btn')?.addEventListener('click', () => runSetupAnalysis(viewMode === 'vision' && Boolean(lastVisionUpload)));
+  document.getElementById('vision-run-btn')?.addEventListener('click', () => runSetupAnalysis(!currentImageLoggedId));
+  document.getElementById('term-analyze-btn')?.addEventListener('click', () => runSetupAnalysis(viewMode === 'vision' && Boolean(lastVisionUpload) && !currentImageLoggedId));
 
   document.getElementById('dock-tab-toggle')?.addEventListener('click', (e) => {
     const btn = e.target.closest('.seg-btn[data-dock]');

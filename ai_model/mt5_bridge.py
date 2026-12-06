@@ -195,7 +195,7 @@ def get_mt5_price(pair: str) -> Optional[dict]:
     """
     Fetch the latest tick for *pair* from the MT5 terminal.
 
-    Returns ``{"price", "bid", "ask", "broker_symbol"}`` or ``None``.
+    Returns ``{"price", "bid", "ask", "spread", "broker_symbol"}`` or ``None``.
     """
     if not ensure_mt5_connected():
         return None
@@ -211,10 +211,12 @@ def get_mt5_price(pair: str) -> Optional[dict]:
             return None
 
         price = tick.last if tick.last > 0 else (tick.bid + tick.ask) / 2.0
+        spread = round(max(0.0, float(tick.ask - tick.bid)), 6)
         return {
             "price": float(price),
             "bid": float(tick.bid),
             "ask": float(tick.ask),
+            "spread": spread,
             "broker_symbol": broker_sym,
         }
     except Exception as exc:

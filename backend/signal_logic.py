@@ -1,38 +1,127 @@
 """
 TradeVision AI — Signal Logic
 =============================
-Hybrid ML + technical structure signal evaluation and ATR trade-level
-calculations. Imported authoritatively by both predict.py and backtest.py.
+Hybrid ML + technical structure signal evaluation, IST session filtering,
+multi-timeframe (H1 -> M5/M15) confluence, live MT5 spread guards, and ATR
+trade-level calculations. Imported authoritatively by predict.py and backtest.py.
 """
 
+from datetime import datetime, timezone
 from typing import Tuple, Dict, Any, List, Optional
 
 
-def evaluate_signal(
+MAX_SPREAD_BY_PAIR: Dict[str, float] = {
+    "XAUUSD": 0.45,
+    "USDJPY": 0.025,
+    "EURUSD": 0.00025,
+    "GBPUSD": 0.00025,
+    "AUDUSD": 0.00025,
+    "BTCUSDT": 35.0,
+}
+
+
+def classify_ist_session(now_utc: Optional[datetime] = None) -> Dict[str, Any]:
+    """
+    Classify the current market liquidity regime using UTC timestamps (IST = UTC + 5:30)
+    so threshold gating behaves identically on Windows and Ubuntu servers.
+    """
+    if now_utc is None:
+        dt_utc = datetime.now(timezone.utc)
+    elif now_utc.tzinfo is None:
+        dt_utc = now_utc.replace(tzinfo=timezone.utc)
+    else:
+        dt_utc = now_utc.astimezone(timezone.utc)
+
+    utc_mins = dt_utc.hour * 60 + dt_utc.minute
+
+    # 13:00 - 17:00 UTC (6:30 PM - 10:30 PM IST): London / NY overlap
+    if 780 <= utc_mins < 1020:
+        return {
+            "session": "LONDON_NY_OVERLAP",
+            "label": "Peak Liquidity (6:30\u201310:30 PM IST)",
+            "prob_boost": 0.0,
+            "min_prob": 38.0,
+        }
+
+    # 07:30 - 13:00 UTC (1:00 PM - 6:30 PM IST) or 17:00 - 18:00 UTC (10:30 PM - 11:30 PM IST)
+    if (450 <= utc_mins < 780) or (1020 <= utc_mins < 1080):
+        return {
+            "session": "ACTIVE_SESSION",
+            "label": "Active Session (IST)",
+            "prob_boost": 0.0,
+            "min_prob": 38.0,
+        }
+
+    # 18:00 - 00:30 UTC (11:30 PM - 6:00 AM IST): thin overnight / rollover
+    if utc_mins >= 1080 or utc_mins < 30:
+        return {
+            "session": "THIN_OVERNIGHT",
+            "label": "Low-Liquidity Overnight (11:30 PM\u20136:00 AM IST)",
+            "prob_boost": 0.0,
+            "min_prob": 44.0,
+        }
+
+    # 00:30 - 07:30 UTC (6:00 AM - 1:00 PM IST): Asian morning session
+    return {
+        "session": "ASIAN_SESSION",
+        "label": "Asian Session (6:00 AM\u20131:00 PM IST)",
+        "prob_boost": 0.0,
+        "min_prob": 40.0,
+    }
+
+
+def check_spread_guard(
+    pair: str,
+    spread: Optional[float],
+    data_source: str,
+) -> Dict[str, Any]:
+    """
+    Validate live MT5 bid-ask spread against asset safety thresholds.
+    Only blocks when data_source == "mt5_live" and spread is available.
+    """
+    pair_u = (pair or "").upper()
+    max_spread = MAX_SPREAD_BY_PAIR.get(pair_u)
+
+    if data_source == "mt5_live" and spread is not None and max_spread is not None:
+        spread_val = float(spread)
+        return {
+            "blocked": spread_val > max_spread,
+            "spread": spread_val,
+            "max_spread": max_spread,
+        }
+
+    return {
+        "blocked": False,
+        "spread": spread,
+        "max_spread": max_spread,
+    }
+
+
+def generate_trade_signal(
     rsi: float,
     macd: float,
     macd_signal: float,
     close: float,
     ema_20: float,
     ml_win_prob: Optional[float] = None,
+    pair: str = "EURUSD",
+    timeframe: str = "1h",
+    h1_bias: Optional[str] = None,
+    spread: Optional[float] = None,
+    data_source: str = "yfinance",
+    now_utc: Optional[datetime] = None,
+    apply_session_filter: bool = True,
 ) -> Dict[str, Any]:
     """
     Evaluate trading signal combining structural trend/momentum conditions
-    with LightGBM win probability (when provided):
-
-    When `ml_win_prob` is provided (calibrated for 1:2 R:R = 33.3% break-even):
-      - Bullish structure (close > ema_20 AND macd > macd_signal AND rsi < 70):
-          * ml_win_prob >= 0.48 -> STRONG BUY (high, prob*100)
-          * 0.38 <= ml_win_prob < 0.48 -> BUY (medium, prob*100)
-          * ml_win_prob < 0.38 -> HOLD (low, prob*100) — filtered out by LightGBM
-      - Bearish structure (close < ema_20 AND macd < macd_signal AND rsi > 30):
-          * ml_win_prob >= 0.48 -> STRONG SELL (high, prob*100)
-          * 0.38 <= ml_win_prob < 0.48 -> SELL (medium, prob*100)
-          * ml_win_prob < 0.38 -> HOLD (low, prob*100) — filtered out by LightGBM
-      - Otherwise -> HOLD with clear indicator reasons.
-
-    When `ml_win_prob` is None, falls back to strict rule-based confluence.
+    with LightGBM win probability, IST session threshold gating, MTF H1 trend
+    alignment (for 5m/15m), and live MT5 spread guards.
     """
+    session_info = classify_ist_session(now_utc)
+    min_prob_pct = float(session_info["min_prob"]) if apply_session_filter else 38.0
+    spread_result = check_spread_guard(pair, spread, data_source)
+    bias_u = h1_bias.upper() if isinstance(h1_bias, str) and h1_bias.strip() else None
+
     signal = "HOLD"
     confidence = "low"
     confidence_pct = 38.0
@@ -46,7 +135,7 @@ def evaluate_signal(
         bearish_structure = close < ema_20 and macd < macd_signal and rsi > 30
 
         if bullish_structure:
-            if ml_win_prob >= 0.48:
+            if prob_pct >= 48.0:
                 signal = "STRONG BUY"
                 confidence = "high"
                 confidence_pct = prob_pct
@@ -58,14 +147,14 @@ def evaluate_signal(
                     f"MACD ({macd:.5f}) above signal ({macd_signal:.5f}) confirms upward momentum",
                     f"RSI at {rsi:.1f} leaves room for upside (< 70)",
                 ]
-            elif ml_win_prob >= 0.38:
+            elif prob_pct >= min_prob_pct:
                 signal = "BUY"
                 confidence = "medium"
                 confidence_pct = prob_pct
                 trend = "bullish"
                 trend_strength = "moderate"
                 reasons = [
-                    f"LightGBM model estimates {prob_pct:.1f}% win probability (38–48% moderate edge above 33.3% 1:2 R:R break-even)",
+                    f"LightGBM model estimates {prob_pct:.1f}% win probability (>= {min_prob_pct:.1f}% session floor above 33.3% 1:2 R:R break-even)",
                     f"Candle close ({close:.5f}) above EMA-20 ({ema_20:.5f}) — bullish trend alignment",
                     f"MACD ({macd:.5f}) above signal ({macd_signal:.5f}) — positive momentum",
                     f"RSI at {rsi:.1f} within healthy bullish range (< 70)",
@@ -77,13 +166,13 @@ def evaluate_signal(
                 trend = "sideways"
                 trend_strength = "weak"
                 reasons = [
-                    f"Bullish structure detected (close {close:.5f} > EMA-20 {ema_20:.5f}, MACD bullish), but LightGBM filtered out this setup due to low win probability ({prob_pct:.1f}% < 38%).",
+                    f"Bullish structure detected (close {close:.5f} > EMA-20 {ema_20:.5f}, MACD bullish), but LightGBM probability ({prob_pct:.1f}%) is below {session_info['label']} minimum ({min_prob_pct:.1f}%).",
                     f"RSI at {rsi:.1f}, MACD ({macd:.5f}) vs signal ({macd_signal:.5f}).",
                     "Waiting for stronger feature confluence before entering a long trade.",
                 ]
 
         elif bearish_structure:
-            if ml_win_prob >= 0.48:
+            if prob_pct >= 48.0:
                 signal = "STRONG SELL"
                 confidence = "high"
                 confidence_pct = prob_pct
@@ -95,14 +184,14 @@ def evaluate_signal(
                     f"MACD ({macd:.5f}) below signal ({macd_signal:.5f}) confirms downward momentum",
                     f"RSI at {rsi:.1f} leaves room for downside (> 30)",
                 ]
-            elif ml_win_prob >= 0.38:
+            elif prob_pct >= min_prob_pct:
                 signal = "SELL"
                 confidence = "medium"
                 confidence_pct = prob_pct
                 trend = "bearish"
                 trend_strength = "moderate"
                 reasons = [
-                    f"LightGBM model estimates {prob_pct:.1f}% win probability (38–48% moderate edge above 33.3% 1:2 R:R break-even)",
+                    f"LightGBM model estimates {prob_pct:.1f}% win probability (>= {min_prob_pct:.1f}% session floor above 33.3% 1:2 R:R break-even)",
                     f"Candle close ({close:.5f}) below EMA-20 ({ema_20:.5f}) — bearish trend alignment",
                     f"MACD ({macd:.5f}) below signal ({macd_signal:.5f}) — negative momentum",
                     f"RSI at {rsi:.1f} within healthy bearish range (> 30)",
@@ -114,11 +203,69 @@ def evaluate_signal(
                 trend = "sideways"
                 trend_strength = "weak"
                 reasons = [
-                    f"Bearish structure detected (close {close:.5f} < EMA-20 {ema_20:.5f}, MACD bearish), but LightGBM filtered out this setup due to low win probability ({prob_pct:.1f}% < 38%).",
+                    f"Bearish structure detected (close {close:.5f} < EMA-20 {ema_20:.5f}, MACD bearish), but LightGBM probability ({prob_pct:.1f}%) is below {session_info['label']} minimum ({min_prob_pct:.1f}%).",
                     f"RSI at {rsi:.1f}, MACD ({macd:.5f}) vs signal ({macd_signal:.5f}).",
                     "Waiting for stronger feature confluence before entering a short trade.",
                 ]
 
+        else:
+            signal = "HOLD"
+            confidence = "low"
+            confidence_pct = prob_pct
+            trend = "sideways"
+            trend_strength = "weak"
+            reasons = _build_hold_reasons(rsi, macd, macd_signal, close, ema_20)
+
+    else:
+        # ── Rule-based fallback (when ml_win_prob is None) ──
+        if rsi < 35 and macd > macd_signal and close > ema_20:
+            signal = "STRONG BUY"
+            confidence = "high"
+            confidence_pct = 78.0
+            trend = "bullish"
+            trend_strength = "strong"
+            reasons = [
+                f"RSI at {rsi:.1f} — oversold territory (< 35)",
+                f"MACD ({macd:.5f}) crossed above signal ({macd_signal:.5f}) — bullish momentum confirmed",
+                f"Candle close ({close:.5f}) trading above EMA-20 ({ema_20:.5f}) — uptrend confirmed",
+                "Multiple confluence signals align for a high-probability strong buy entry",
+            ]
+        elif rsi > 65 and macd < macd_signal and close < ema_20:
+            signal = "STRONG SELL"
+            confidence = "high"
+            confidence_pct = 78.0
+            trend = "bearish"
+            trend_strength = "strong"
+            reasons = [
+                f"RSI at {rsi:.1f} — overbought territory (> 65)",
+                f"MACD ({macd:.5f}) below signal ({macd_signal:.5f}) — bearish momentum confirmed",
+                f"Candle close ({close:.5f}) trading below EMA-20 ({ema_20:.5f}) — downtrend confirmed",
+                "Multiple bearish confluence signals support a high-probability strong sell entry",
+            ]
+        elif 35 <= rsi <= 45 and macd > macd_signal and close > ema_20:
+            signal = "BUY"
+            confidence = "medium"
+            confidence_pct = 60.0
+            trend = "bullish"
+            trend_strength = "moderate"
+            reasons = [
+                f"RSI at {rsi:.1f} — recovering from oversold zone (35-45)",
+                f"MACD ({macd:.5f}) above signal ({macd_signal:.5f}) — momentum turning bullish",
+                f"Candle close ({close:.5f}) trading above EMA-20 ({ema_20:.5f}) — short-term trend positive",
+                "Moderate buy signal with confirmed EMA-20 alignment — consider measured position size",
+            ]
+        elif 55 <= rsi <= 65 and macd < macd_signal and close < ema_20:
+            signal = "SELL"
+            confidence = "medium"
+            confidence_pct = 60.0
+            trend = "bearish"
+            trend_strength = "moderate"
+            reasons = [
+                f"RSI at {rsi:.1f} — approaching overbought zone (55-65)",
+                f"MACD ({macd:.5f}) below signal ({macd_signal:.5f}) — momentum fading bearish",
+                f"Candle close ({close:.5f}) trading below EMA-20 ({ema_20:.5f}) — short-term trend negative",
+                "Moderate sell signal with confirmed EMA-20 alignment — consider measured position size",
+            ]
         else:
             signal = "HOLD"
             confidence = "low"
@@ -127,71 +274,28 @@ def evaluate_signal(
             trend_strength = "weak"
             reasons = _build_hold_reasons(rsi, macd, macd_signal, close, ema_20)
 
-        return {
-            "signal": signal,
-            "confidence": confidence,
-            "confidence_pct": round(confidence_pct, 1),
-            "trend": trend,
-            "trend_strength": trend_strength,
-            "reasons": reasons,
-        }
+    # ── Multi-Timeframe Confluence Filter (M5/M15 must align with H1 bias) ──
+    norm_tf = (timeframe or "").lower().strip()
+    if norm_tf in ("5m", "15m", "5min", "15min") and bias_u in ("BULLISH", "BEARISH", "NEUTRAL"):
+        if ("BUY" in signal and bias_u != "BULLISH") or ("SELL" in signal and bias_u != "BEARISH"):
+            signal = "HOLD"
+            confidence = "low"
+            trend = "sideways"
+            trend_strength = "weak"
+            reasons.append(f"MTF filter: {timeframe} setup blocked \u2014 1h trend bias is {bias_u}.")
+        elif bias_u in ("BULLISH", "BEARISH") and signal != "HOLD":
+            reasons.append(f"MTF confluence confirmed: {timeframe} signal aligned with 1h {bias_u} trend bias.")
 
-    # ── Legacy rule-based fallback (when ml_win_prob is None) ──
-    if rsi < 35 and macd > macd_signal and close > ema_20:
-        signal = "STRONG BUY"
-        confidence = "high"
-        confidence_pct = 78.0
-        trend = "bullish"
-        trend_strength = "strong"
-        reasons = [
-            f"RSI at {rsi:.1f} — oversold territory (< 35)",
-            f"MACD ({macd:.5f}) crossed above signal ({macd_signal:.5f}) — bullish momentum confirmed",
-            f"Candle close ({close:.5f}) trading above EMA-20 ({ema_20:.5f}) — uptrend confirmed",
-            "Multiple confluence signals align for a high-probability strong buy entry",
-        ]
-    elif rsi > 65 and macd < macd_signal and close < ema_20:
-        signal = "STRONG SELL"
-        confidence = "high"
-        confidence_pct = 78.0
-        trend = "bearish"
-        trend_strength = "strong"
-        reasons = [
-            f"RSI at {rsi:.1f} — overbought territory (> 65)",
-            f"MACD ({macd:.5f}) below signal ({macd_signal:.5f}) — bearish momentum confirmed",
-            f"Candle close ({close:.5f}) trading below EMA-20 ({ema_20:.5f}) — downtrend confirmed",
-            "Multiple bearish confluence signals support a high-probability strong sell entry",
-        ]
-    elif 35 <= rsi <= 45 and macd > macd_signal and close > ema_20:
-        signal = "BUY"
-        confidence = "medium"
-        confidence_pct = 60.0
-        trend = "bullish"
-        trend_strength = "moderate"
-        reasons = [
-            f"RSI at {rsi:.1f} — recovering from oversold zone (35-45)",
-            f"MACD ({macd:.5f}) above signal ({macd_signal:.5f}) — momentum turning bullish",
-            f"Candle close ({close:.5f}) trading above EMA-20 ({ema_20:.5f}) — short-term trend positive",
-            "Moderate buy signal with confirmed EMA-20 alignment — consider measured position size",
-        ]
-    elif 55 <= rsi <= 65 and macd < macd_signal and close < ema_20:
-        signal = "SELL"
-        confidence = "medium"
-        confidence_pct = 60.0
-        trend = "bearish"
-        trend_strength = "moderate"
-        reasons = [
-            f"RSI at {rsi:.1f} — approaching overbought zone (55-65)",
-            f"MACD ({macd:.5f}) below signal ({macd_signal:.5f}) — momentum fading bearish",
-            f"Candle close ({close:.5f}) trading below EMA-20 ({ema_20:.5f}) — short-term trend negative",
-            "Moderate sell signal with confirmed EMA-20 alignment — consider measured position size",
-        ]
-    else:
+    # ── Live MT5 Spread Guard ──
+    if spread_result["blocked"]:
         signal = "HOLD"
         confidence = "low"
-        confidence_pct = 38.0
         trend = "sideways"
         trend_strength = "weak"
-        reasons = _build_hold_reasons(rsi, macd, macd_signal, close, ema_20)
+        reasons.insert(
+            0,
+            f"Spread guard active: live MT5 spread ({spread_result['spread']}) exceeds max ({spread_result['max_spread']}).",
+        )
 
     return {
         "signal": signal,
@@ -200,7 +304,14 @@ def evaluate_signal(
         "trend": trend,
         "trend_strength": trend_strength,
         "reasons": reasons,
+        "mtf_bias": bias_u,
+        "ist_session": session_info,
+        "spread_guard": spread_result,
     }
+
+
+# Preserve backwards-compatible symbol name used across existing callers
+evaluate_signal = generate_trade_signal
 
 
 def _build_hold_reasons(

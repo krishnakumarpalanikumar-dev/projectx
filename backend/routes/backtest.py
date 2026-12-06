@@ -166,6 +166,9 @@ async def run_backtest(req: BacktestRequest):
             close=close_price,
             ema_20=ema_val,
             ml_win_prob=ml_prob,
+            pair=pair,
+            timeframe=norm_timeframe,
+            apply_session_filter=False,
         )
 
         signal = sig_eval["signal"]

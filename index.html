@@ -13,7 +13,130 @@
   <link rel="stylesheet" href="/src/styles/components.css" />
   <link rel="stylesheet" href="/src/styles/terminal.css" />
 </head>
-<body>
+<body style="margin:0;background:#090A0F;">
+  <!-- Smoked-Obsidian Prism Boot Splash Overlay -->
+  <div id="tv-boot-loader" aria-label="Initializing TradeVision AI" style="position:fixed;inset:0;z-index:9999;background:#090A0F;display:flex;align-items:center;justify-content:center;overflow:hidden;">
+    <!-- Diagonal Specular Light Beam -->
+    <div style="position:absolute;inset:-25%;background:linear-gradient(135deg,transparent 41%,rgba(226,232,240,0.065) 48.5%,rgba(16,185,129,0.075) 51.5%,transparent 59%);pointer-events:none;"></div>
+
+    <!-- 4 Architectural Vertical Hairline Dividers -->
+    <div class="tv-boot-line" style="position:absolute;top:0;bottom:0;left:88px;width:1px;background:rgba(255,255,255,0.045);pointer-events:none;"></div>
+    <div class="tv-boot-line tv-boot-line-inner" style="position:absolute;top:0;bottom:0;left:25%;width:1px;background:rgba(255,255,255,0.045);pointer-events:none;"></div>
+    <div class="tv-boot-line tv-boot-line-inner" style="position:absolute;top:0;bottom:0;right:25%;width:1px;background:rgba(255,255,255,0.045);pointer-events:none;"></div>
+    <div class="tv-boot-line" style="position:absolute;top:0;bottom:0;right:88px;width:1px;background:rgba(255,255,255,0.045);pointer-events:none;"></div>
+
+    <!-- Left Edge Telemetry Strip -->
+    <div class="tv-boot-telemetry" style="position:absolute;top:50%;left:12px;transform:translateY(-50%);width:72px;font-family:'JetBrains Mono',monospace;font-size:0.62rem;letter-spacing:0.14em;color:rgba(255,255,255,0.13);font-variant-numeric:tabular-nums;line-height:2.1;user-select:none;pointer-events:none;">
+      <div class="tv-boot-telemetry-inner">
+        <div>EURUSD<br/>1.0874</div>
+        <div>XAUUSD<br/>3619.40</div>
+        <div>GBPUSD<br/>1.2741</div>
+        <div>USDJPY<br/>149.82</div>
+        <div>AUDUSD<br/>0.6618</div>
+        <div>BTCUSDT<br/>96420.0</div>
+      </div>
+    </div>
+
+    <!-- Right Edge Telemetry Strip -->
+    <div class="tv-boot-telemetry" style="position:absolute;top:50%;right:12px;transform:translateY(-50%);width:72px;font-family:'JetBrains Mono',monospace;font-size:0.62rem;letter-spacing:0.14em;color:rgba(255,255,255,0.13);font-variant-numeric:tabular-nums;line-height:2.1;user-select:none;pointer-events:none;text-align:right;">
+      <div class="tv-boot-telemetry-inner tv-boot-telemetry-rev">
+        <div>EURUSD<br/>1.0874</div>
+        <div>XAUUSD<br/>3619.40</div>
+        <div>GBPUSD<br/>1.2741</div>
+        <div>USDJPY<br/>149.82</div>
+        <div>AUDUSD<br/>0.6618</div>
+        <div>BTCUSDT<br/>96420.0</div>
+      </div>
+    </div>
+
+    <!-- Center Stage Monolith -->
+    <div style="display:flex;flex-direction:column;align-items:center;position:relative;z-index:2;">
+      <!-- 3D Faceted Smoked-Obsidian TV Diamond Prism (124x124) -->
+      <svg class="tv-prism-svg" width="124" height="124" viewBox="0 0 124 124" fill="none" xmlns="http://www.w3.org/2000/svg" style="filter:drop-shadow(0 24px 48px rgba(0,0,0,0.88));">
+        <defs>
+          <!-- Warm platinum-silver specular gradient catching diagonal beam -->
+          <linearGradient id="tvPlatinumLeft" x1="16" y1="16" x2="64" y2="108" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#E2E8F0"/>
+            <stop offset="48%" stop-color="#64748B"/>
+            <stop offset="100%" stop-color="#1E293B"/>
+          </linearGradient>
+          <linearGradient id="tvPlatinumTop" x1="12" y1="16" x2="66" y2="34" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#F1F5F9"/>
+            <stop offset="62%" stop-color="#64748B"/>
+            <stop offset="100%" stop-color="#273040"/>
+          </linearGradient>
+          <!-- Deep smoked obsidian glass facets -->
+          <linearGradient id="tvObsidianRight" x1="62" y1="26" x2="112" y2="106" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#232836"/>
+            <stop offset="100%" stop-color="#0B0D13"/>
+          </linearGradient>
+          <linearGradient id="tvObsidianCore" x1="62" y1="30" x2="62" y2="114" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#181C26"/>
+            <stop offset="100%" stop-color="#080A0F"/>
+          </linearGradient>
+          <!-- Muted emerald rim glint -->
+          <linearGradient id="tvEmeraldRim" x1="108" y1="22" x2="62" y2="114" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#10B981" stop-opacity="0.55"/>
+            <stop offset="55%" stop-color="#10B981" stop-opacity="0.22"/>
+            <stop offset="100%" stop-color="#10B981" stop-opacity="0.04"/>
+          </linearGradient>
+        </defs>
+
+        <!-- Back prism base shadow plate -->
+        <polygon points="10,20 114,20 62,116" fill="#0B0D13" opacity="0.9"/>
+
+        <!-- Top T Crossbar: Left platinum bevel & Right smoked obsidian bevel -->
+        <polygon points="10,20 62,20 62,33 22,33" fill="url(#tvPlatinumTop)"/>
+        <polygon points="62,20 114,20 102,33 62,33" fill="url(#tvObsidianRight)"/>
+
+        <!-- Left Outer V Wing Facet (platinum-silver specular) -->
+        <polygon points="14,33 34,33 62,92 62,116" fill="url(#tvPlatinumLeft)"/>
+        <!-- Left Inner V Bevel -->
+        <polygon points="34,33 48,33 62,74 62,92" fill="#1C2331"/>
+
+        <!-- Right Inner V Bevel (smoked obsidian) -->
+        <polygon points="76,33 90,33 62,92 62,74" fill="#141821"/>
+        <!-- Right Outer V Wing Facet (deep obsidian glass) -->
+        <polygon points="90,33 110,33 62,116 62,92" fill="url(#tvObsidianRight)"/>
+
+        <!-- Central T Stem / Diamond Core -->
+        <polygon points="52,33 72,33 62,74" fill="url(#tvObsidianCore)"/>
+        <polygon points="52,33 62,33 62,74" fill="#252D3D" opacity="0.65"/>
+
+        <!-- Crisp 1px architectural bevel edge highlights -->
+        <polyline points="10,20 114,20" stroke="rgba(255,255,255,0.28)" stroke-width="1"/>
+        <polyline points="10,20 22,33 62,33" stroke="rgba(255,255,255,0.24)" stroke-width="1" fill="none"/>
+        <polyline points="14,33 62,116" stroke="rgba(255,255,255,0.28)" stroke-width="1"/>
+        <line x1="34" y1="33" x2="62" y2="92" stroke="rgba(255,255,255,0.2)" stroke-width="1"/>
+        <line x1="62" y1="20" x2="62" y2="116" stroke="rgba(255,255,255,0.12)" stroke-width="1"/>
+        <polyline points="52,33 62,74 72,33" stroke="rgba(255,255,255,0.22)" stroke-width="1" fill="none"/>
+
+        <!-- Subtle emerald specular rim glint on right edge -->
+        <polyline points="114,20 102,33 110,33 62,116" stroke="url(#tvEmeraldRim)" stroke-width="1.25" fill="none"/>
+        <line x1="90" y1="33" x2="62" y2="92" stroke="rgba(16,185,129,0.22)" stroke-width="1"/>
+      </svg>
+
+      <!-- Editorial Typography -->
+      <div style="font-family:'Inter',sans-serif;font-weight:700;font-size:clamp(1.75rem,3vw,2.55rem);letter-spacing:0.14em;color:#F1F5F9;margin-top:26px;text-align:center;line-height:1.1;">
+        TRADEVISION AI
+      </div>
+      <div style="font-family:'Inter',sans-serif;font-weight:400;font-size:0.74rem;letter-spacing:0.24em;color:#94A3B8;margin-top:8px;text-align:center;">
+        QUANTITATIVE EXECUTION TERMINAL
+      </div>
+
+      <!-- Specular Silver-to-Emerald Progress Track -->
+      <div style="width:min(460px,84vw);margin-top:38px;">
+        <div style="height:4px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.06);border-radius:999px;overflow:hidden;">
+          <div id="tv-boot-bar" style="width:0%;height:100%;border-radius:999px;background:linear-gradient(90deg,#475569 0%,#F8FAFC 52%,#10B981 100%);transition:width 0.38s cubic-bezier(0.22,1,0.36,1);will-change:width;"></div>
+        </div>
+        <div style="display:flex;align-items:center;justify-content:space-between;font-family:'JetBrains Mono',monospace;font-size:0.68rem;letter-spacing:0.12em;color:#94A3B8;margin-top:10px;font-variant-numeric:tabular-nums;">
+          <span id="tv-boot-status">INITIALIZING LIGHTGBM ENGINE</span>
+          <span id="tv-boot-pct">0%</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <div id="app" class="app-shell"></div>
   <script type="module" src="/src/main.js"></script>
 </body>

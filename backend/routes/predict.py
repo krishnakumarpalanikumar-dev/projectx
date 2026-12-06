@@ -40,7 +40,7 @@ from chart_logger import (
     label_uploaded_chart,
     delete_uploaded_chart,
 )
-from signal_logic import evaluate_signal, calculate_trade_levels
+from signal_logic import generate_trade_signal, calculate_trade_levels
 
 router = APIRouter()
 
@@ -139,14 +139,40 @@ async def analyze(req: AnalyzeRequest):
     # ── LightGBM ML inference ──────────────────────────
     ml_win_prob = float(predict_setup_probability(enriched_df.iloc[-1]))
 
-    # ── Hybrid ML + Structural signal evaluation ───────
-    sig_eval = evaluate_signal(
+    # ── Multi-Timeframe H1 bias for M5 / M15 setups ────
+    h1_bias: Optional[str] = None
+    if norm_timeframe in ("5m", "15m"):
+        h1_data = get_full_analysis_data(pair, "1h")
+        if h1_data and h1_data.get("ohlc") and h1_data.get("indicators"):
+            h1_ind = h1_data["indicators"]
+            h1_close = float(h1_data["ohlc"][-1].get("close", h1_data.get("current_price", 0)))
+            h1_ema = h1_ind.get("ema_20")
+            h1_macd = h1_ind.get("macd")
+            h1_macd_sig = h1_ind.get("macd_signal")
+            if h1_ema is not None and h1_macd is not None and h1_macd_sig is not None:
+                if h1_close > h1_ema and h1_macd > h1_macd_sig:
+                    h1_bias = "BULLISH"
+                elif h1_close < h1_ema and h1_macd < h1_macd_sig:
+                    h1_bias = "BEARISH"
+                else:
+                    h1_bias = "NEUTRAL"
+
+    data_source = data.get("data_source", "yfinance")
+    live_spread = data.get("spread")
+
+    # ── Hybrid ML + Structural + MTF + Session + Spread signal evaluation ──
+    sig_eval = generate_trade_signal(
         rsi=rsi,
         macd=macd,
         macd_signal=macd_signal,
         close=last_candle_close,
         ema_20=ema_20,
         ml_win_prob=ml_win_prob,
+        pair=pair,
+        timeframe=norm_timeframe,
+        h1_bias=h1_bias,
+        spread=live_spread,
+        data_source=data_source,
     )
 
     signal = sig_eval["signal"]
@@ -192,7 +218,11 @@ async def analyze(req: AnalyzeRequest):
         "ohlc_count": len(ohlc),
         "data_age_seconds": data_age_seconds,
         "reasons": reasons,
-        "data_source": data.get("data_source", "yfinance"),
+        "data_source": data_source,
+        "mtf_bias": sig_eval.get("mtf_bias"),
+        "ist_session": sig_eval.get("ist_session"),
+        "spread": live_spread,
+        "spread_guard": sig_eval.get("spread_guard"),
         "engine": "lightgbm_yfinance",
         "timestamp": datetime.now(timezone.utc).isoformat(),
     }

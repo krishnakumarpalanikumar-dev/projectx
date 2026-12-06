@@ -114,13 +114,19 @@ OHLC_CACHE_TTL_SECONDS = 60.0
 _PRICE_CACHE: Dict[str, Tuple[float, float]] = {}
 _OHLC_CACHE: Dict[Tuple[str, str, str], Tuple[float, pd.DataFrame]] = {}
 
-# ── Data-source tracker (MT5 vs yfinance) ───────────────
+# ── Data-source & live-quote trackers (MT5 vs yfinance) ──
 _last_source: Dict[str, str] = {}
+_last_quote: Dict[str, dict] = {}
 
 
 def get_pair_data_source(pair: str) -> str:
     """Return the data source used for the most recent fetch of *pair*."""
     return _last_source.get(pair.upper(), "yfinance")
+
+
+def get_pair_quote_meta(pair: str) -> dict:
+    """Return the most recent bid/ask/spread quote dictionary for *pair*."""
+    return dict(_last_quote.get(pair.upper(), {}))
 
 
 def normalize_timeframe(interval: str | None) -> str | None:
@@ -302,7 +308,14 @@ def get_current_price(pair: str) -> float | None:
         if price > 0 and not math.isnan(price):
             _PRICE_CACHE[pair_u] = (now_mono + MT5_PRICE_CACHE_TTL_SECONDS, price)
             _last_source[pair_u] = "mt5_live"
-            logger.info(f"MT5 price for {pair_u}: {price} (broker: {mt5_result.get('broker_symbol')})")
+            _last_quote[pair_u] = {
+                "price": price,
+                "bid": mt5_result.get("bid"),
+                "ask": mt5_result.get("ask"),
+                "spread": mt5_result.get("spread"),
+                "broker_symbol": mt5_result.get("broker_symbol"),
+            }
+            logger.info(f"MT5 price for {pair_u}: {price} (broker: {mt5_result.get('broker_symbol')}, spread: {mt5_result.get('spread')})")
             return price
 
     # ── Attempt 2: yfinance fallback ───────────────────
@@ -332,6 +345,13 @@ def get_current_price(pair: str) -> float | None:
 
         _PRICE_CACHE[pair_u] = (now_mono + PRICE_CACHE_TTL_SECONDS, price)
         _last_source[pair_u] = "yfinance"
+        _last_quote[pair_u] = {
+            "price": price,
+            "bid": None,
+            "ask": None,
+            "spread": None,
+            "broker_symbol": None,
+        }
         logger.info(f"yfinance price for {pair_u} ({ticker_sym}): {price}")
         return price
 
@@ -545,6 +565,7 @@ def get_full_analysis_data(
             atr_val = calculate_atr(ohlc_records, period=14)
 
         display_symbol = PAIR_DISPLAY_SYMBOLS.get(pair_upper, SUPPORTED_PAIRS[pair_upper])
+        quote_meta = get_pair_quote_meta(pair_upper)
 
         return {
             "pair": pair_upper,
@@ -560,6 +581,9 @@ def get_full_analysis_data(
             },
             "atr": float(atr_val),
             "data_source": get_pair_data_source(pair_upper),
+            "spread": quote_meta.get("spread"),
+            "bid": quote_meta.get("bid"),
+            "ask": quote_meta.get("ask"),
             "timestamp": datetime.now(timezone.utc).isoformat(),
         }
 

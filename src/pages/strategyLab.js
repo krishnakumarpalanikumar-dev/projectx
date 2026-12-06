@@ -143,7 +143,7 @@ export async function renderStrategyLab(container, opts = {}) {
           <button class="seg-btn ${activeSubTab === 'trades' ? 'active' : ''}" data-subtab="trades">
             Simulated Trade Log
           </button>
-          <button class="seg-btn ${activeSubTab === 'uploads' ? 'active' : ''}" data-subtab="uploads">
+          <button class="seg-btn ${activeSubTab === 'uploads' ? 'active' : ''}" data-subtab="uploads" id="lab-subtab-uploads-btn">
             Chart Upload &amp; LightGBM Training Log
           </button>
           <button class="seg-btn ${activeSubTab === 'archive' ? 'active' : ''}" data-subtab="archive">
@@ -358,7 +358,7 @@ export async function renderStrategyLab(container, opts = {}) {
   // ── Chart Upload & LightGBM Training Log ─────
   async function loadModelStats() {
     try {
-      const health = await api.get('/health');
+      const health = await api.get('/health', { cache: 'no-store' });
       if (disposed) return;
       const m = health?.model_metrics || {};
       const statusEl = document.getElementById('retrain-status-txt');
@@ -439,9 +439,16 @@ export async function renderStrategyLab(container, opts = {}) {
       target.innerHTML = `<div class="obs-card text-secondary" style="display:flex;align-items:center;gap:8px;"><span class="spinner"></span><span>Loading chart upload training log...</span></div>`;
     }
     try {
-      const [uploadsRes] = await Promise.all([api.get('/predict/uploads'), loadModelStats()]);
+      const [uploadsRes] = await Promise.all([
+        api.get('/predict/uploads', { cache: 'no-store' }),
+        loadModelStats(),
+      ]);
       if (!disposed) {
         uploadsList = uploadsRes?.uploads || [];
+        const tabBtn = document.getElementById('lab-subtab-uploads-btn');
+        if (tabBtn) {
+          tabBtn.textContent = `Chart Upload & LightGBM Training Log (${uploadsList.length})`;
+        }
         renderUploadsGrid();
       }
     } catch (err) {
@@ -592,8 +599,8 @@ export async function renderStrategyLab(container, opts = {}) {
   } else {
     runBacktest();
   }
-  if (activeSubTab === 'uploads') refreshUploadsLog();
-  else loadModelStats();
+  // Always fetch fresh upload log (cache: 'no-store') when Strategy Lab mounts
+  refreshUploadsLog();
   if (activeSubTab === 'archive') renderSavedArchive();
 
   return () => {
