@@ -1,10 +1,9 @@
 """
-TradeVision AI — yfinance Market Data Collector
-================================================
-Zero-cost market data collector powered by Yahoo Finance (`yfinance`).
-Supports Forex, Gold, Crypto, and major US Stocks with automatic lookback
-clamping, 4h resampling from 1h bars, UTC timestamp normalization, and an
-in-memory TTL cache.
+TradeVision AI — Market Data Collector (MT5-first + yfinance fallback)
+======================================================================
+Attempts to pull live prices and OHLC bars from a connected MetaTrader 5
+terminal first. If MT5 is unavailable (Linux, no terminal open, symbol
+not found) every call transparently falls back to Yahoo Finance.
 """
 
 import os
@@ -18,6 +17,7 @@ import pandas as pd
 import yfinance as yf
 
 from indicators import compute_indicators_df, get_latest_indicators
+from mt5_bridge import get_mt5_price, get_mt5_ohlc
 
 # ── Logging ─────────────────────────────────────────────
 logging.basicConfig(
@@ -106,12 +106,21 @@ YF_INTERVAL_MAP: Dict[str, str] = {
     "1mo": "1mo",
 }
 
-# ── In-memory TTL Caches ────────────────────────────────
+# ── In-memory TTL Caches (store expiration monotonic timestamps) ──
 PRICE_CACHE_TTL_SECONDS = 30.0
+MT5_PRICE_CACHE_TTL_SECONDS = 10.0
 OHLC_CACHE_TTL_SECONDS = 60.0
 
 _PRICE_CACHE: Dict[str, Tuple[float, float]] = {}
 _OHLC_CACHE: Dict[Tuple[str, str, str], Tuple[float, pd.DataFrame]] = {}
+
+# ── Data-source tracker (MT5 vs yfinance) ───────────────
+_last_source: Dict[str, str] = {}
+
+
+def get_pair_data_source(pair: str) -> str:
+    """Return the data source used for the most recent fetch of *pair*."""
+    return _last_source.get(pair.upper(), "yfinance")
 
 
 def normalize_timeframe(interval: str | None) -> str | None:
@@ -271,10 +280,10 @@ def _resample_4h(df_1h: pd.DataFrame) -> pd.DataFrame:
 
 
 # ─────────────────────────────────────────────────────────
-# Function 1 — Get current price (30s TTL cache)
+# Function 1 — Get current price (MT5-first, yfinance fallback)
 # ─────────────────────────────────────────────────────────
 def get_current_price(pair: str) -> float | None:
-    """Fetch the latest price for a supported pair via yfinance (cached 30s)."""
+    """Fetch the latest price — tries MT5 first, then yfinance (cached)."""
     pair_u = pair.upper()
     ticker_sym = SUPPORTED_PAIRS.get(pair_u)
     if not ticker_sym:
@@ -283,9 +292,20 @@ def get_current_price(pair: str) -> float | None:
 
     now_mono = time.monotonic()
     cached = _PRICE_CACHE.get(pair_u)
-    if cached and (now_mono - cached[0]) < PRICE_CACHE_TTL_SECONDS:
+    if cached and now_mono < cached[0]:
         return cached[1]
 
+    # ── Attempt 1: MetaTrader 5 ────────────────────────
+    mt5_result = get_mt5_price(pair_u)
+    if mt5_result is not None and mt5_result.get("price") is not None:
+        price = float(mt5_result["price"])
+        if price > 0 and not math.isnan(price):
+            _PRICE_CACHE[pair_u] = (now_mono + MT5_PRICE_CACHE_TTL_SECONDS, price)
+            _last_source[pair_u] = "mt5_live"
+            logger.info(f"MT5 price for {pair_u}: {price} (broker: {mt5_result.get('broker_symbol')})")
+            return price
+
+    # ── Attempt 2: yfinance fallback ───────────────────
     try:
         ticker = yf.Ticker(ticker_sym)
         price: Optional[float] = None
@@ -310,8 +330,9 @@ def get_current_price(pair: str) -> float | None:
             logger.error(f"No live price available via yfinance for {pair_u} ({ticker_sym})")
             return None
 
-        _PRICE_CACHE[pair_u] = (now_mono, price)
-        logger.info(f"Current price for {pair_u} ({ticker_sym}): {price}")
+        _PRICE_CACHE[pair_u] = (now_mono + PRICE_CACHE_TTL_SECONDS, price)
+        _last_source[pair_u] = "yfinance"
+        logger.info(f"yfinance price for {pair_u} ({ticker_sym}): {price}")
         return price
 
     except Exception as exc:
@@ -320,7 +341,7 @@ def get_current_price(pair: str) -> float | None:
 
 
 # ─────────────────────────────────────────────────────────
-# Function 2 — Get OHLC history (60s TTL cache)
+# Function 2 — Get OHLC history (MT5-first, yfinance fallback)
 # ─────────────────────────────────────────────────────────
 def get_ohlc_history(
     pair: str,
@@ -328,7 +349,7 @@ def get_ohlc_history(
     outputsize: int = 500,
     period: Optional[str] = None,
 ) -> pd.DataFrame | None:
-    """Fetch historical OHLCV candle data via yfinance.
+    """Fetch historical OHLCV candle data — tries MT5 first, then yfinance.
 
     Returns pandas DataFrame with columns [datetime, open, high, low, close, volume],
     sorted ascending by UTC datetime (ohlc[0] oldest, ohlc[-1] newest).
@@ -350,12 +371,34 @@ def get_ohlc_history(
     cache_key = (pair_u, norm_interval, effective_period)
     now_mono = time.monotonic()
     cached = _OHLC_CACHE.get(cache_key)
-    if cached and (now_mono - cached[0]) < OHLC_CACHE_TTL_SECONDS:
+    if cached and now_mono < cached[0]:
         df_cached = cached[1]
         if outputsize and len(df_cached) > outputsize:
             return df_cached.tail(outputsize).reset_index(drop=True).copy()
         return df_cached.copy()
 
+    # ── Attempt 1: MetaTrader 5 ────────────────────────
+    # Map canonical intervals to MT5 bridge format
+    _mt5_interval_map = {
+        "1m": "1m", "5m": "5m", "15m": "15m", "30m": "30m",
+        "1h": "1h", "4h": "4h", "1d": "1d", "1wk": "1w", "1mo": "1M",
+    }
+    mt5_interval = _mt5_interval_map.get(norm_interval)
+
+    if mt5_interval:
+        mt5_count = outputsize * 5 if norm_interval == "4h" else max(outputsize, 500)
+        mt5_df = get_mt5_ohlc(pair_u, interval=mt5_interval, count=mt5_count)
+        if mt5_df is not None and not mt5_df.empty:
+            df = mt5_df.copy()
+            mt5_ttl = 10.0 if norm_interval in ("1m", "5m") else 30.0
+            _OHLC_CACHE[cache_key] = (now_mono + mt5_ttl, df.copy())
+            _last_source[pair_u] = "mt5_live"
+            logger.info(f"MT5 OHLC {pair_u} {norm_interval}: {len(df)} bars")
+            if outputsize and len(df) > outputsize:
+                return df.tail(outputsize).reset_index(drop=True)
+            return df
+
+    # ── Attempt 2: yfinance fallback ───────────────────
     try:
         ticker = yf.Ticker(ticker_sym)
         raw_df = ticker.history(
@@ -387,9 +430,10 @@ def get_ohlc_history(
             if df.empty:
                 return None
 
-        _OHLC_CACHE[cache_key] = (now_mono, df.copy())
+        _OHLC_CACHE[cache_key] = (now_mono + OHLC_CACHE_TTL_SECONDS, df.copy())
+        _last_source[pair_u] = "yfinance"
         logger.info(
-            f"Fetched {len(df)} OHLC rows via yfinance for {pair_u} ({ticker_sym}), interval={norm_interval}, period={effective_period}"
+            f"yfinance OHLC {pair_u} ({ticker_sym}): {len(df)} bars, interval={norm_interval}, period={effective_period}"
         )
 
         if outputsize and len(df) > outputsize:
@@ -515,6 +559,7 @@ def get_full_analysis_data(
                 "ema_20": latest_ind["ema_20"],
             },
             "atr": float(atr_val),
+            "data_source": get_pair_data_source(pair_upper),
             "timestamp": datetime.now(timezone.utc).isoformat(),
         }
 

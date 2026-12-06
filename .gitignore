@@ -34,6 +34,9 @@ project_export/
 project_export.zip
 projectx.zip
 
+# Runtime User Uploads & Training Logs
+ai_model/data/
+
 # Logs
 npm-debug.log*
 yarn-debug.log*

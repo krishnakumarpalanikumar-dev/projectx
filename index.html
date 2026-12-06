@@ -3,164 +3,18 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>TradeVision AI — Smart Market Analysis</title>
-  <meta name="description" content="AI-powered forex, crypto & stock market analyzer with chart pattern recognition, support/resistance detection, and smart trading signals." />
+  <title>TradeVision AI — Obsidian Quant Terminal</title>
+  <meta name="description" content="Institutional LightGBM + yfinance multi-asset trading terminal, signal scanner, backtest lab, and risk journal." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/src/styles/base.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/src/styles/tokens.css" />
+  <link rel="stylesheet" href="/src/styles/layout.css" />
   <link rel="stylesheet" href="/src/styles/components.css" />
+  <link rel="stylesheet" href="/src/styles/terminal.css" />
 </head>
 <body>
-  <div id="app">
-    <!-- Sidebar Navigation -->
-    <nav id="sidebar" class="sidebar">
-      <div class="sidebar-brand">
-        <div class="brand-icon">
-          <svg viewBox="0 0 32 32" fill="none">
-            <!-- Hexagon base -->
-            <path d="M16 3L28 10V22L16 29L4 22V10L16 3Z" stroke="url(#gradLogo1)" stroke-width="2" stroke-linejoin="round"/>
-            <!-- Inner geometric network / eye-like structure -->
-            <circle cx="16" cy="16" r="4" stroke="url(#gradLogo2)" stroke-width="2"/>
-            <path d="M16 12V3" stroke="url(#gradLogo2)" stroke-width="2" stroke-linecap="round"/>
-            <path d="M16 20V29" stroke="url(#gradLogo2)" stroke-width="2" stroke-linecap="round"/>
-            <path d="M12.5 14L4 10" stroke="url(#gradLogo2)" stroke-width="2" stroke-linecap="round"/>
-            <path d="M19.5 14L28 10" stroke="url(#gradLogo2)" stroke-width="2" stroke-linecap="round"/>
-            <path d="M12.5 18L4 22" stroke="url(#gradLogo2)" stroke-width="2" stroke-linecap="round"/>
-            <path d="M19.5 18L28 22" stroke="url(#gradLogo2)" stroke-width="2" stroke-linecap="round"/>
-            <!-- Chart line cutting through -->
-            <path d="M6 18L12 11L18 15L26 8" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-            <defs>
-              <linearGradient id="gradLogo1" x1="4" y1="3" x2="28" y2="29">
-                <stop offset="0%" stop-color="#4F46E5"/>
-                <stop offset="100%" stop-color="#2563EB"/>
-              </linearGradient>
-              <linearGradient id="gradLogo2" x1="16" y1="3" x2="16" y2="29">
-                <stop offset="0%" stop-color="#8B5CF6"/>
-                <stop offset="100%" stop-color="#3B82F6"/>
-              </linearGradient>
-            </defs>
-          </svg>
-        </div>
-        <span class="brand-name">TradeVision<span class="brand-ai">AI</span></span>
-      </div>
-
-      <div class="nav-section">
-        <span class="nav-label">MAIN</span>
-        <a href="#" class="nav-item active" data-page="dashboard" id="nav-dashboard">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
-          <span>Dashboard</span>
-        </a>
-        <span class="nav-label" style="margin-top: 12px;">TRADEPEDIA</span>
-        <a href="#" class="nav-item" data-page="chart-analysis" id="nav-chart-analysis">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12V7H5a2 2 0 010-4h14v4"/><path d="M3 5v14a2 2 0 002 2h16v-5"/><path d="M18 12a2 2 0 000 4h4v-4h-4z"/></svg>
-          <span>Chart Analysis</span>
-        </a>
-        <a href="#" class="nav-item" data-page="markets" id="nav-markets">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22,7 13.5,15.5 8.5,10.5 2,17"/><polyline points="16,7 22,7 22,13"/></svg>
-          <span>Live Markets</span>
-        </a>
-      </div>
-
-      <div class="nav-section">
-        <span class="nav-label">TOOLS</span>
-        <a href="#" class="nav-item" data-page="signals" id="nav-signals">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 20h.01"/><path d="M7 20v-4"/><path d="M12 20v-8"/><path d="M17 20V8"/><path d="M22 4v16"/></svg>
-          <span>Trade Signals</span>
-        </a>
-        <a href="#" class="nav-item" data-page="ai-insights" id="nav-ai-insights">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
-          <span>AI Insights</span>
-        </a>
-        <a href="#" class="nav-item" data-page="risk-manager" id="nav-risk-manager">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-          <span>Risk Manager</span>
-        </a>
-        <a href="#" class="nav-item" data-page="trade-journal" id="nav-trade-journal">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 016.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/><line x1="8" y1="7" x2="16" y2="7"/><line x1="8" y1="11" x2="13" y2="11"/></svg>
-          <span>Trade Journal</span>
-        </a>
-        <a href="#" class="nav-item" data-page="model-tracker" id="nav-model-tracker">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
-          <span>Model Tracker</span>
-        </a>
-
-        <a href="#" class="nav-item" data-page="history" id="nav-history">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 11v6a2 2 0 01-2 2H7a2 2 0 01-2-2v-6M3 9l9-7 9 7M12 2v10M12 22v-2"></path></svg>
-          <span>Backup / History</span>
-        </a>
-      </div>
-
-      <div class="sidebar-footer">
-        <div class="api-status" id="api-status">
-          <div class="api-dot connected"></div>
-          <span>Twelve Data API</span>
-        </div>
-        <button class="settings-btn" id="settings-btn">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
-          <span>Settings</span>
-        </button>
-
-      </div>
-    </nav>
-
-    <!-- Main Content -->
-    <main id="main-content" class="main-content">
-      <!-- Top Bar -->
-      <header class="topbar">
-        <button class="menu-toggle" id="menu-toggle">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
-        </button>
-        <div class="topbar-title">
-          <h1 id="page-title">Dashboard</h1>
-          <span class="topbar-subtitle" id="page-subtitle">AI-Powered Market Overview</span>
-        </div>
-        <div class="topbar-actions">
-          <div class="search-box" id="search-box">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-            <input type="text" placeholder="Search markets..." id="search-input" />
-          </div>
-        </div>
-      </header>
-
-      <!-- Page Container -->
-      <div class="page-container" id="page-container">
-        <!-- Pages will be rendered here by JS -->
-      </div>
-    </main>
-  </div>
-
-  <!-- Settings Modal -->
-  <div class="modal-overlay" id="settings-modal">
-    <div class="modal">
-      <div class="modal-header">
-        <h2>Settings</h2>
-        <button class="modal-close" id="settings-close">&times;</button>
-      </div>
-      <div class="modal-body">
-        <div class="setting-group" style="margin-bottom:20px;">
-          <label style="font-size:0.95rem;font-weight:700;color:var(--gray-800);margin-bottom:8px;display:block;">Market Data Provider</label>
-          <p class="setting-desc" style="margin-bottom:12px;">Live market prices, OHLCV candles, and technical indicators are powered authoritatively by the Twelve Data API via FastAPI backend.</p>
-          <div style="background:var(--surface-light);padding:14px 16px;border-radius:var(--radius-md);display:flex;align-items:center;justify-content:space-between;">
-            <div>
-              <div style="font-weight:600;font-size:0.9rem;color:var(--gray-800);">Twelve Data Backend</div>
-              <div style="font-size:0.75rem;color:var(--gray-500);margin-top:2px;">Configured in backend/.env</div>
-            </div>
-            <span class="card-badge badge-purple">Active</span>
-          </div>
-        </div>
-
-        <div class="setting-group">
-          <label style="font-size:0.95rem;font-weight:700;color:var(--gray-800);margin-bottom:8px;display:block;">Backend Service</label>
-          <p class="setting-desc" style="font-size:0.84rem;color:var(--gray-500);line-height:1.6;">
-            Connected to FastAPI server at <code style="background:var(--purple-50);color:var(--purple-600);padding:2px 6px;border-radius:4px;font-family:monospace;">http://localhost:8000</code>.
-            Supported pairs: EUR/USD, XAU/USD, GBP/USD, USD/JPY, AUD/USD, BTC/USDT.
-          </p>
-        </div>
-      </div>
-    </div>
-  </div>
-
+  <div id="app" class="app-shell"></div>
   <script type="module" src="/src/main.js"></script>
 </body>
 </html>

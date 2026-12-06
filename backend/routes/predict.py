@@ -13,7 +13,9 @@ from datetime import datetime, timezone
 from typing import Optional
 
 from fastapi import APIRouter, HTTPException
+from fastapi.responses import FileResponse
 from pydantic import BaseModel
+from starlette.concurrency import run_in_threadpool
 import pandas as pd
 
 # ── Ensure ai_model/ and backend/ are importable ───────
@@ -30,7 +32,14 @@ from data_collector import (
     calculate_atr,
 )
 from indicators import compute_indicators_df
-from ml_model import predict_setup_probability
+from ml_model import predict_setup_probability, train_and_save_model, reload_model
+from chart_logger import (
+    UPLOADS_DIR,
+    log_uploaded_chart,
+    list_uploaded_charts,
+    label_uploaded_chart,
+    delete_uploaded_chart,
+)
 from signal_logic import evaluate_signal, calculate_trade_levels
 
 router = APIRouter()
@@ -47,6 +56,10 @@ class ImageRequest(BaseModel):
     image_base64: str
     pair: Optional[str] = None
     timeframe: Optional[str] = None
+
+
+class LabelUploadRequest(BaseModel):
+    outcome: str
 
 
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -179,6 +192,7 @@ async def analyze(req: AnalyzeRequest):
         "ohlc_count": len(ohlc),
         "data_age_seconds": data_age_seconds,
         "reasons": reasons,
+        "data_source": data.get("data_source", "yfinance"),
         "engine": "lightgbm_yfinance",
         "timestamp": datetime.now(timezone.utc).isoformat(),
     }
@@ -246,16 +260,37 @@ async def predict_image(req: ImageRequest):
             confidence = 40.0
 
         pair_str = req.pair or "the pair"
+        norm_tf = normalize_timeframe(req.timeframe or "1h") or "1h"
 
         # ── Fetch live price if pair is provided ───────
         live_price = None
+        pair_clean = None
         if req.pair:
-            pair_clean = req.pair.upper()
-            if pair_clean in SUPPORTED_PAIRS:
+            candidate = req.pair.strip().upper()
+            if candidate in SUPPORTED_PAIRS:
+                pair_clean = candidate
                 live_price = get_current_price(pair_clean)
+
+        visual_metrics = {
+            "green_pct": round(green_pct, 1),
+            "red_pct": round(red_pct, 1),
+            "total_sampled": total_pixels,
+            "trend": trend,
+            "signal": signal,
+            "confidence": round(confidence, 1),
+        }
+
+        logged_entry = log_uploaded_chart(
+            image_bytes=img_bytes,
+            pair=pair_clean,
+            timeframe=norm_tf,
+            visual_metrics=visual_metrics,
+        )
 
         return {
             "success": True,
+            "upload_id": logged_entry["upload_id"],
+            "training_log_status": logged_entry["status"],
             "trend": trend,
             "signal": signal,
             "confidence": round(confidence, 1),
@@ -275,3 +310,126 @@ async def predict_image(req: ImageRequest):
 
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
+
+
+def _serialize_upload_item(entry: dict) -> dict:
+    """Serialize logged chart entry cleanly for API responses."""
+    filename = entry.get("filename") or f"{entry.get('upload_id')}.png"
+    features = entry.get("features") or {}
+    return {
+        "upload_id": entry.get("upload_id"),
+        "filename": filename,
+        "image_url": f"/predict/uploads/file/{filename}",
+        "pair": entry.get("pair"),
+        "symbol": entry.get("symbol"),
+        "timeframe": entry.get("timeframe") or "1h",
+        "timestamp": entry.get("timestamp"),
+        "status": entry.get("status", "pending"),
+        "target": entry.get("target"),
+        "label_source": entry.get("label_source"),
+        "resolved_at": entry.get("resolved_at"),
+        "entry_price": entry.get("entry_price"),
+        "exit_price": entry.get("exit_price"),
+        "atr": entry.get("atr"),
+        "direction": entry.get("direction", 0),
+        "visual_metrics": entry.get("visual_metrics") or {},
+        "has_features": len(features) > 0,
+    }
+
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# GET /predict/uploads
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+@router.get("/uploads")
+async def get_uploaded_charts():
+    """List chart uploads saved for LightGBM retraining (auto-resolving mature pending rows)."""
+    entries = await run_in_threadpool(list_uploaded_charts, True)
+    uploads = [_serialize_upload_item(item) for item in entries]
+    pending_count = sum(1 for item in uploads if item["status"] == "pending")
+    win_count = sum(1 for item in uploads if item["status"] == "win")
+    loss_count = sum(1 for item in uploads if item["status"] == "loss")
+    return {
+        "success": True,
+        "count": len(uploads),
+        "pending_count": pending_count,
+        "win_count": win_count,
+        "loss_count": loss_count,
+        "labeled_count": win_count + loss_count,
+        "uploads": uploads,
+        "timestamp": datetime.now(timezone.utc).isoformat(),
+    }
+
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# GET /predict/uploads/file/{filename}
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+@router.get("/uploads/file/{filename}")
+async def get_uploaded_chart_file(filename: str):
+    """Serve saved uploaded chart PNG from ai_model/data/chart_uploads/."""
+    safe_name = os.path.basename(filename)
+    if not safe_name or safe_name != filename or not safe_name.lower().endswith(".png"):
+        raise HTTPException(status_code=400, detail="Invalid chart image filename")
+
+    uploads_root = os.path.abspath(UPLOADS_DIR)
+    target_path = os.path.abspath(os.path.join(uploads_root, safe_name))
+    if not target_path.startswith(uploads_root + os.sep) or not os.path.isfile(target_path):
+        raise HTTPException(status_code=404, detail="Uploaded chart image not found")
+
+    return FileResponse(target_path, media_type="image/png")
+
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# POST /predict/uploads/{upload_id}/label
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+@router.post("/uploads/{upload_id}/label")
+async def label_chart_upload(upload_id: str, req: LabelUploadRequest):
+    """Manually mark an uploaded chart setup as 'win' (target=1) or 'loss' (target=0)."""
+    try:
+        updated = label_uploaded_chart(upload_id, req.outcome)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+    if updated is None:
+        raise HTTPException(status_code=404, detail=f"Upload '{upload_id}' not found")
+
+    return {
+        "success": True,
+        "upload": _serialize_upload_item(updated),
+        "timestamp": datetime.now(timezone.utc).isoformat(),
+    }
+
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# DELETE /predict/uploads/{upload_id}
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+@router.delete("/uploads/{upload_id}")
+async def remove_chart_upload(upload_id: str):
+    """Delete an uploaded chart entry and its PNG from the training log."""
+    deleted = delete_uploaded_chart(upload_id)
+    if not deleted:
+        raise HTTPException(status_code=404, detail=f"Upload '{upload_id}' not found")
+
+    return {
+        "success": True,
+        "upload_id": upload_id,
+        "timestamp": datetime.now(timezone.utc).isoformat(),
+    }
+
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+# POST /predict/retrain
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+@router.post("/retrain")
+async def retrain_lgbm_model():
+    """Retrain LightGBM combining yfinance history + user-logged chart uploads, and reload in memory."""
+    try:
+        metrics = await run_in_threadpool(train_and_save_model)
+        meta = reload_model()
+        return {
+            "success": True,
+            **metrics,
+            "model_loaded": meta.get("loaded", True),
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+        }
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=f"LightGBM retraining failed: {exc}")

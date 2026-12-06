@@ -19,6 +19,7 @@ from sklearn.metrics import accuracy_score, roc_auc_score
 
 from data_collector import get_ohlc_history
 from indicators import FEATURE_COLUMNS, compute_indicators_df
+from chart_logger import auto_resolve_pending_charts, get_labeled_training_rows
 
 logger = logging.getLogger("ml_model")
 
@@ -140,10 +141,12 @@ def create_training_dataset(
 
 
 def train_and_save_model() -> Dict[str, Any]:
-    """Train LightGBM classifier chronologically (80/20 split) and persist to disk."""
+    """Train LightGBM classifier chronologically (80/20 split) + weighted user-logged charts."""
     global _CACHED_ARTIFACT
 
     t0 = time.perf_counter()
+    auto_resolved_charts = auto_resolve_pending_charts()
+
     dataset = create_training_dataset()
     if dataset.empty or len(dataset) < 100:
         raise RuntimeError("Insufficient training samples collected from yfinance.")
@@ -151,10 +154,26 @@ def train_and_save_model() -> Dict[str, Any]:
     X = dataset[FEATURE_COLUMNS].copy()
     y = dataset["target"].astype(int).to_numpy()
 
-    # Chronological 80/20 split (no shuffling to prevent lookahead bias)
+    # Chronological 80/20 split on historical data (no lookahead bias on validation metrics)
     split_idx = int(len(dataset) * 0.8)
-    X_train, X_val = X.iloc[:split_idx], X.iloc[split_idx:]
-    y_train, y_val = y[:split_idx], y[split_idx:]
+    X_hist_train, X_val = X.iloc[:split_idx], X.iloc[split_idx:]
+    y_hist_train, y_val = y[:split_idx], y[split_idx:]
+
+    # Combine historical samples (weight 1.0) with user-logged chart rows (weight 3.0)
+    X_logged, y_logged = get_labeled_training_rows()
+    logged_chart_samples = int(len(X_logged))
+
+    if logged_chart_samples > 0:
+        X_train = pd.concat([X_hist_train, X_logged[FEATURE_COLUMNS]], ignore_index=True)
+        y_train = np.concatenate([y_hist_train, y_logged.to_numpy(dtype=int)])
+        sample_weight = np.concatenate([
+            np.ones(len(X_hist_train), dtype=float),
+            np.full(logged_chart_samples, 3.0, dtype=float),
+        ])
+    else:
+        X_train = X_hist_train
+        y_train = y_hist_train
+        sample_weight = np.ones(len(X_hist_train), dtype=float)
 
     model = LGBMClassifier(
         n_estimators=200,
@@ -165,7 +184,7 @@ def train_and_save_model() -> Dict[str, Any]:
         n_jobs=-1,
         verbose=-1,
     )
-    model.fit(X_train, y_train)
+    model.fit(X_train, y_train, sample_weight=sample_weight)
 
     val_probs = model.predict_proba(X_val)[:, 1]
     val_preds = (val_probs >= 0.5).astype(int)
@@ -177,6 +196,8 @@ def train_and_save_model() -> Dict[str, Any]:
         val_auc = 0.5
 
     elapsed = time.perf_counter() - t0
+    historical_samples = int(len(dataset))
+    total_samples = historical_samples + logged_chart_samples
 
     os.makedirs(ARTIFACT_DIR, exist_ok=True)
     artifact: Dict[str, Any] = {
@@ -186,8 +207,11 @@ def train_and_save_model() -> Dict[str, Any]:
         "val_roc_auc": round(val_auc, 4),
         "train_samples": int(len(X_train)),
         "val_samples": int(len(X_val)),
-        "sample_count": int(len(dataset)),
-        "positive_rate": round(float(y.mean()), 4),
+        "historical_samples": historical_samples,
+        "logged_chart_samples": logged_chart_samples,
+        "auto_resolved_charts": int(auto_resolved_charts),
+        "sample_count": total_samples,
+        "positive_rate": round(float(y_train.mean()), 4),
         "trained_at": datetime.now(timezone.utc).isoformat(),
         "training_seconds": round(elapsed, 2),
     }
@@ -196,7 +220,7 @@ def train_and_save_model() -> Dict[str, Any]:
     _CACHED_ARTIFACT = artifact
 
     logger.info(
-        f"Saved LightGBM model to {MODEL_PATH} | samples={len(dataset)}, "
+        f"Saved LightGBM model to {MODEL_PATH} | hist={historical_samples}, logged={logged_chart_samples}, "
         f"val_acc={val_acc:.4f}, val_auc={val_auc:.4f}, time={elapsed:.2f}s"
     )
     return {
@@ -205,11 +229,22 @@ def train_and_save_model() -> Dict[str, Any]:
         "val_roc_auc": artifact["val_roc_auc"],
         "train_samples": artifact["train_samples"],
         "val_samples": artifact["val_samples"],
+        "historical_samples": artifact["historical_samples"],
+        "logged_chart_samples": artifact["logged_chart_samples"],
+        "auto_resolved_charts": artifact["auto_resolved_charts"],
         "sample_count": artifact["sample_count"],
         "positive_rate": artifact["positive_rate"],
         "trained_at": artifact["trained_at"],
         "training_seconds": artifact["training_seconds"],
     }
+
+
+def reload_model() -> Dict[str, Any]:
+    """Force reload of the trained LightGBM artifact from disk into memory."""
+    global _CACHED_ARTIFACT
+    _CACHED_ARTIFACT = None
+    _load_artifact()
+    return get_model_metadata()
 
 
 def _load_artifact() -> Dict[str, Any]:
@@ -244,6 +279,9 @@ def get_model_metadata() -> Dict[str, Any]:
         "val_accuracy": art.get("val_accuracy"),
         "val_roc_auc": art.get("val_roc_auc"),
         "sample_count": art.get("sample_count"),
+        "historical_samples": art.get("historical_samples", art.get("sample_count")),
+        "logged_chart_samples": art.get("logged_chart_samples", 0),
+        "auto_resolved_charts": art.get("auto_resolved_charts", 0),
         "trained_at": art.get("trained_at"),
     }
 

@@ -20,15 +20,15 @@ def evaluate_signal(
     Evaluate trading signal combining structural trend/momentum conditions
     with LightGBM win probability (when provided):
 
-    When `ml_win_prob` is provided:
+    When `ml_win_prob` is provided (calibrated for 1:2 R:R = 33.3% break-even):
       - Bullish structure (close > ema_20 AND macd > macd_signal AND rsi < 70):
-          * ml_win_prob >= 0.60 -> STRONG BUY (high, prob*100)
-          * 0.50 <= ml_win_prob < 0.60 -> BUY (medium, prob*100)
-          * ml_win_prob < 0.50 -> HOLD (low, prob*100) — filtered out by LightGBM
+          * ml_win_prob >= 0.48 -> STRONG BUY (high, prob*100)
+          * 0.38 <= ml_win_prob < 0.48 -> BUY (medium, prob*100)
+          * ml_win_prob < 0.38 -> HOLD (low, prob*100) — filtered out by LightGBM
       - Bearish structure (close < ema_20 AND macd < macd_signal AND rsi > 30):
-          * ml_win_prob >= 0.60 -> STRONG SELL (high, prob*100)
-          * 0.50 <= ml_win_prob < 0.60 -> SELL (medium, prob*100)
-          * ml_win_prob < 0.50 -> HOLD (low, prob*100) — filtered out by LightGBM
+          * ml_win_prob >= 0.48 -> STRONG SELL (high, prob*100)
+          * 0.38 <= ml_win_prob < 0.48 -> SELL (medium, prob*100)
+          * ml_win_prob < 0.38 -> HOLD (low, prob*100) — filtered out by LightGBM
       - Otherwise -> HOLD with clear indicator reasons.
 
     When `ml_win_prob` is None, falls back to strict rule-based confluence.
@@ -46,26 +46,26 @@ def evaluate_signal(
         bearish_structure = close < ema_20 and macd < macd_signal and rsi > 30
 
         if bullish_structure:
-            if ml_win_prob >= 0.60:
+            if ml_win_prob >= 0.48:
                 signal = "STRONG BUY"
                 confidence = "high"
                 confidence_pct = prob_pct
                 trend = "bullish"
                 trend_strength = "strong"
                 reasons = [
-                    f"LightGBM model estimates {prob_pct:.1f}% win probability (>= 60% high-conviction threshold)",
+                    f"LightGBM model estimates {prob_pct:.1f}% win probability (>= 48% high-conviction threshold on 1:2 R:R)",
                     f"Candle close ({close:.5f}) above EMA-20 ({ema_20:.5f}) confirms bullish structure",
                     f"MACD ({macd:.5f}) above signal ({macd_signal:.5f}) confirms upward momentum",
                     f"RSI at {rsi:.1f} leaves room for upside (< 70)",
                 ]
-            elif ml_win_prob >= 0.50:
+            elif ml_win_prob >= 0.38:
                 signal = "BUY"
                 confidence = "medium"
                 confidence_pct = prob_pct
                 trend = "bullish"
                 trend_strength = "moderate"
                 reasons = [
-                    f"LightGBM model estimates {prob_pct:.1f}% win probability (50–60% moderate conviction)",
+                    f"LightGBM model estimates {prob_pct:.1f}% win probability (38–48% moderate edge above 33.3% 1:2 R:R break-even)",
                     f"Candle close ({close:.5f}) above EMA-20 ({ema_20:.5f}) — bullish trend alignment",
                     f"MACD ({macd:.5f}) above signal ({macd_signal:.5f}) — positive momentum",
                     f"RSI at {rsi:.1f} within healthy bullish range (< 70)",
@@ -77,32 +77,32 @@ def evaluate_signal(
                 trend = "sideways"
                 trend_strength = "weak"
                 reasons = [
-                    f"Bullish structure detected (close {close:.5f} > EMA-20 {ema_20:.5f}, MACD bullish), but LightGBM filtered out this setup due to low win probability ({prob_pct:.1f}% < 50%).",
+                    f"Bullish structure detected (close {close:.5f} > EMA-20 {ema_20:.5f}, MACD bullish), but LightGBM filtered out this setup due to low win probability ({prob_pct:.1f}% < 38%).",
                     f"RSI at {rsi:.1f}, MACD ({macd:.5f}) vs signal ({macd_signal:.5f}).",
                     "Waiting for stronger feature confluence before entering a long trade.",
                 ]
 
         elif bearish_structure:
-            if ml_win_prob >= 0.60:
+            if ml_win_prob >= 0.48:
                 signal = "STRONG SELL"
                 confidence = "high"
                 confidence_pct = prob_pct
                 trend = "bearish"
                 trend_strength = "strong"
                 reasons = [
-                    f"LightGBM model estimates {prob_pct:.1f}% win probability (>= 60% high-conviction threshold)",
+                    f"LightGBM model estimates {prob_pct:.1f}% win probability (>= 48% high-conviction threshold on 1:2 R:R)",
                     f"Candle close ({close:.5f}) below EMA-20 ({ema_20:.5f}) confirms bearish structure",
                     f"MACD ({macd:.5f}) below signal ({macd_signal:.5f}) confirms downward momentum",
                     f"RSI at {rsi:.1f} leaves room for downside (> 30)",
                 ]
-            elif ml_win_prob >= 0.50:
+            elif ml_win_prob >= 0.38:
                 signal = "SELL"
                 confidence = "medium"
                 confidence_pct = prob_pct
                 trend = "bearish"
                 trend_strength = "moderate"
                 reasons = [
-                    f"LightGBM model estimates {prob_pct:.1f}% win probability (50–60% moderate conviction)",
+                    f"LightGBM model estimates {prob_pct:.1f}% win probability (38–48% moderate edge above 33.3% 1:2 R:R break-even)",
                     f"Candle close ({close:.5f}) below EMA-20 ({ema_20:.5f}) — bearish trend alignment",
                     f"MACD ({macd:.5f}) below signal ({macd_signal:.5f}) — negative momentum",
                     f"RSI at {rsi:.1f} within healthy bearish range (> 30)",
@@ -114,7 +114,7 @@ def evaluate_signal(
                 trend = "sideways"
                 trend_strength = "weak"
                 reasons = [
-                    f"Bearish structure detected (close {close:.5f} < EMA-20 {ema_20:.5f}, MACD bearish), but LightGBM filtered out this setup due to low win probability ({prob_pct:.1f}% < 50%).",
+                    f"Bearish structure detected (close {close:.5f} < EMA-20 {ema_20:.5f}, MACD bearish), but LightGBM filtered out this setup due to low win probability ({prob_pct:.1f}% < 38%).",
                     f"RSI at {rsi:.1f}, MACD ({macd:.5f}) vs signal ({macd_signal:.5f}).",
                     "Waiting for stronger feature confluence before entering a short trade.",
                 ]

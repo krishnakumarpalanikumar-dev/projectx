@@ -1,15 +1,13 @@
 // TradeVision AI — Backend API Bridge
-// All trading analysis calls go strictly to FastAPI backend powered by Twelve Data API.
-// No Gemini, no built-in simulated engine, no local ML models.
+// Connects cleanly to FastAPI backend (LightGBM + yfinance + Chart Upload Logger)
 
 import { api } from './api.js';
 
-// ── Stub functions (keep exports so existing imports don't break) ──
 export function setUseBuiltIn() {}
 export function getUseBuiltIn() { return true; }
 
 /**
- * Normalize pair format: "EUR/USD" → "EURUSD", "BTC/USDT" → "BTCUSDT", already "EURUSD" stays as-is.
+ * Normalize pair format: "EUR/USD" -> "EURUSD", "BTC/USDT" -> "BTCUSDT".
  */
 export function normalizePair(pair) {
   if (!pair) return '';
@@ -17,39 +15,51 @@ export function normalizePair(pair) {
 }
 
 /**
- * Main analysis function:
- * Calls POST /predict/analyze on the FastAPI backend using real Twelve Data market data.
- * If an image is also provided, enriches with pixel analysis summary.
- * Throws on failure — NEVER silently converts an API error into a HOLD signal.
+ * Main analysis bridge:
+ * Calls POST /predict/analyze (LightGBM + yfinance). If imageBase64 is provided,
+ * also submits to POST /predict/image so the screenshot is pixel-scanned and logged
+ * into ai_model/data/chart_upload_log.json for future LightGBM retraining.
  */
 export async function analyzeChart(imageBase64, mimeType, pair, timeframe, currentPrice = null, analysisDepth = 'standard') {
   const normalizedPair = normalizePair(pair);
 
   if (!normalizedPair && !imageBase64) {
-    throw new Error('Please select or enter a trading pair (e.g. EUR/USD) to analyze');
+    throw new Error('Please select a trading pair or attach a chart screenshot to analyze.');
   }
 
-  // If pair is provided, POST /predict/analyze is the authoritative technical analysis
   if (normalizedPair) {
-    const result = await api.post('/predict/analyze', {
+    let uploadMeta = null;
+    let pixelSummary = '';
+
+    const analyzePromise = api.post('/predict/analyze', {
       pair: normalizedPair,
       timeframe: timeframe || '1h',
       analysis_depth: analysisDepth || 'standard'
     });
 
-    let pixelSummary = '';
-    if (imageBase64) {
-      try {
-        const imgResult = await api.post('/predict/image', {
+    const imagePromise = imageBase64
+      ? api.post('/predict/image', {
           image_base64: imageBase64,
           pair: normalizedPair,
           timeframe: timeframe || '1h'
-        });
-        if (imgResult && imgResult.summary) {
-          pixelSummary = ` Chart visual scan: ${imgResult.summary}`;
-        }
-      } catch (err) {
-        console.warn('Optional chart visual scan skipped:', err.message);
+        }).catch(err => {
+          console.warn('Chart image logging/scan warning:', err.message);
+          return null;
+        })
+      : Promise.resolve(null);
+
+    const [result, imgResult] = await Promise.all([analyzePromise, imagePromise]);
+
+    if (imgResult) {
+      uploadMeta = {
+        upload_id: imgResult.upload_id || null,
+        training_log_status: imgResult.training_log_status || 'pending',
+        pixel_analysis: imgResult.pixel_analysis || null,
+        visual_trend: imgResult.trend || null,
+        visual_summary: imgResult.summary || ''
+      };
+      if (imgResult.summary) {
+        pixelSummary = ` Chart visual scan: ${imgResult.summary}`;
       }
     }
 
@@ -73,15 +83,20 @@ export async function analyzeChart(imageBase64, mimeType, pair, timeframe, curre
       signals: {
         recommendation: result.signal || 'HOLD',
         confidence: result.confidence || 'low',
-        confidence_pct: result.confidence_pct || 38.0,
-        entry_price: result.entry_price != null ? result.entry_price : (currentPrice || 'N/A'),
-        stop_loss: result.stop_loss != null ? result.stop_loss : 'N/A',
-        take_profit_1: result.take_profit != null ? result.take_profit : 'N/A',
-        take_profit_2: 'N/A',
-        take_profit_3: 'N/A',
-        risk_reward_ratio: result.risk_reward || '1:2'
+        confidence_pct: result.confidence_pct ?? 38.0,
+        ml_win_probability: result.ml_win_probability ?? null,
+        entry_price: result.entry_price != null ? result.entry_price : (currentPrice ?? null),
+        stop_loss: result.stop_loss != null ? result.stop_loss : null,
+        take_profit_1: result.take_profit != null ? result.take_profit : null,
+        take_profit_2: null,
+        take_profit_3: null,
+        risk_reward_ratio: result.risk_reward || null
       },
       indicators: {
+        rsi: result.indicators?.rsi ?? null,
+        macd: result.indicators?.macd ?? null,
+        macd_signal: result.indicators?.macd_signal ?? null,
+        ema_20: result.indicators?.ema_20 ?? null,
         rsi_reading: result.indicators?.rsi != null ? `${result.indicators.rsi.toFixed(1)}` : 'N/A',
         moving_averages: result.indicators?.ema_20 != null ? `EMA-20: ${result.indicators.ema_20.toFixed(5)}` : 'N/A',
         macd_reading: result.indicators?.macd != null ? `MACD: ${result.indicators.macd.toFixed(5)} (Sig: ${result.indicators.macd_signal?.toFixed(5)})` : 'N/A',
@@ -91,9 +106,15 @@ export async function analyzeChart(imageBase64, mimeType, pair, timeframe, curre
       pair: result.pair,
       symbol: result.symbol,
       timeframe: result.timeframe,
+      ohlc_count: result.ohlc_count,
+      data_age_seconds: result.data_age_seconds ?? null,
+      data_source: result.data_source || 'yfinance',
+      ml_win_probability: result.ml_win_probability ?? null,
+      upload: uploadMeta,
       reasons: result.reasons || [],
       summary: fullSummary,
-      engine: result.engine || 'twelve_data_api'
+      engine: result.engine || 'lightgbm_yfinance',
+      timestamp: result.timestamp
     };
   }
 
@@ -123,103 +144,44 @@ export async function analyzeChart(imageBase64, mimeType, pair, timeframe, curre
       recommendation: imgResult.signal || 'HOLD',
       confidence: imgResult.confidence ? `${imgResult.confidence}%` : 'low',
       confidence_pct: imgResult.confidence || 40.0,
-      entry_price: imgResult.current_price || currentPrice || 'N/A',
-      stop_loss: 'N/A',
-      take_profit_1: 'N/A',
-      take_profit_2: 'N/A',
-      take_profit_3: 'N/A',
-      risk_reward_ratio: '1:2'
+      ml_win_probability: null,
+      entry_price: imgResult.current_price || currentPrice || null,
+      stop_loss: null,
+      take_profit_1: null,
+      take_profit_2: null,
+      take_profit_3: null,
+      risk_reward_ratio: null
     },
     indicators: {
+      rsi: null,
+      macd: null,
+      macd_signal: null,
+      ema_20: null,
       rsi_reading: 'N/A',
       moving_averages: 'N/A',
       macd_reading: 'N/A',
       volume: 'N/A'
     },
+    upload: {
+      upload_id: imgResult.upload_id || null,
+      training_log_status: imgResult.training_log_status || 'pending',
+      pixel_analysis: imgResult.pixel_analysis || null,
+      visual_trend: imgResult.trend || null,
+      visual_summary: imgResult.summary || ''
+    },
     summary: imgResult.summary || 'Chart image analysis complete.',
+    reasons: [imgResult.summary || 'Chart pixel bias analysis complete.'],
     engine: imgResult.engine || 'pixel_analysis'
   };
 }
 
-/**
- * Fetch live market insights using a single /predict/analyze call for EURUSD.
- * Avoids multiple redundant requests.
- */
-export async function getMarketInsights(topic) {
-  try {
-    const analysis = await api.post('/predict/analyze', {
-      pair: 'EURUSD',
-      timeframe: '1h',
-      analysis_depth: 'standard'
-    });
-
-    const rsi = analysis.indicators?.rsi;
-    const macd = analysis.indicators?.macd;
-    const ema = analysis.indicators?.ema_20;
-    const livePrice = analysis.current_price;
-    const reasons = (analysis.reasons || []).join(' ');
-
-    const insights = [
-      {
-        category: topic.includes('crypto') ? 'Crypto' : topic.includes('stock') ? 'Stocks' : 'Forex',
-        title: `${topic} — Live Market Update`,
-        summary: `EUR/USD currently at ${livePrice}. RSI: ${rsi != null ? rsi.toFixed(1) : 'N/A'}, MACD: ${macd != null ? macd.toFixed(5) : 'N/A'}, EMA-20: ${ema != null ? ema.toFixed(5) : 'N/A'}. ${reasons}`,
-        impact: analysis.signal === 'BUY' ? 'bullish' : analysis.signal === 'SELL' ? 'bearish' : 'neutral',
-        confidence: analysis.confidence || 'medium'
-      }
-    ];
-
-    return {
-      insights,
-      market_sentiment: analysis.signal === 'BUY'
-        ? 'Bullish — indicators align for positive momentum'
-        : analysis.signal === 'SELL'
-        ? 'Bearish — indicators align for downward momentum'
-        : 'Neutral — markets indecisive or consolidating',
-      key_events: ['Live Twelve Data stream active', `EUR/USD: ${livePrice}`, `Signal: ${analysis.signal}`],
-      engine: 'twelve_data_api'
-    };
-
-  } catch (error) {
-    console.error('getMarketInsights error:', error);
-    throw new Error(`Unable to retrieve analysis from Twelve Data: ${error.message}`);
-  }
-}
-
-/**
- * Generate trading signals for a market type using live Twelve Data analysis.
- */
-export async function generateSignals(marketType) {
-  if (marketType === 'stocks') {
-    return { signals: [], engine: 'twelve_data_api' };
-  }
-
-  const pairs = marketType === 'crypto' 
-    ? ['BTCUSDT'] 
-    : ['EURUSD', 'XAUUSD', 'GBPUSD', 'USDJPY', 'AUDUSD'];
-
+export async function generateSignals(pairs = ['EURUSD', 'XAUUSD', 'GBPUSD', 'USDJPY', 'AUDUSD', 'BTCUSDT'], timeframe = '1h') {
   const requests = pairs.map(pair =>
-    api.post('/predict/analyze', { pair, timeframe: '1h' }).catch(err => {
-      console.warn(`Failed to fetch signal for ${pair}:`, err.message);
-      return null;
-    })
+    api.post('/predict/analyze', { pair, timeframe }).catch(err => ({
+      success: false,
+      pair,
+      error: err.message
+    }))
   );
-
-  const results = await Promise.all(requests);
-
-  const signals = results
-    .filter(r => r && r.success)
-    .map(r => ({
-      pair: r.symbol || r.pair,
-      type: r.signal || 'HOLD',
-      entry: r.entry_price != null ? String(r.entry_price) : 'N/A',
-      stop_loss: r.stop_loss != null ? String(r.stop_loss) : 'N/A',
-      take_profit: r.take_profit != null ? String(r.take_profit) : 'N/A',
-      timeframe: r.timeframe || '1h',
-      confidence: r.confidence || 'low',
-      confidence_pct: r.confidence_pct,
-      reason: (r.reasons && r.reasons[0]) || 'Twelve Data rule-based analysis'
-    }));
-
-  return { signals, engine: 'twelve_data_api' };
+  return await Promise.all(requests);
 }

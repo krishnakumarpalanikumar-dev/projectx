@@ -17,6 +17,7 @@ from data_collector import (
     get_current_price,
     get_ohlc_history,
     get_technical_indicators,
+    get_pair_data_source,
     SUPPORTED_PAIRS,
     PAIR_DISPLAY_SYMBOLS,
     SUPPORTED_TIMEFRAMES,
@@ -50,6 +51,7 @@ async def market_price(pair: str):
         "pair": pair,
         "symbol": PAIR_DISPLAY_SYMBOLS.get(pair, SUPPORTED_PAIRS[pair]),
         "price": price,
+        "data_source": get_pair_data_source(pair),
         "timestamp": datetime.now(timezone.utc).isoformat(),
     }
 
@@ -95,6 +97,7 @@ async def market_ohlc(
         "interval": norm_interval,
         "count": len(records),
         "candles": records,
+        "data_source": get_pair_data_source(pair),
         "timestamp": datetime.now(timezone.utc).isoformat(),
     }
 

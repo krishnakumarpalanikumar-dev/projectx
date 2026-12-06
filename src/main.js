@@ -1,359 +1,507 @@
 // ============================================
-// TradeVision AI — Main Application
+// TradeVision AI — Obsidian Terminal Shell
 // ============================================
 
-// Pages are now lazily loaded using dynamic imports in navigateTo()
-import { showToast, initToasts } from './utils/toast.js';
-import { checkHealth } from './utils/api.js';
-import { STORAGE_KEYS } from './utils/storage.js';
+import { initToasts, showToast } from './utils/toast.js';
+import { api } from './utils/api.js';
+import { storage, STORAGE_KEYS } from './utils/storage.js';
+import { ASSETS, escapeHtml } from './utils/assets.js';
+import { icon } from './utils/icons.js';
 
-// ============================================
-// State
-// ============================================
-let currentPage = 'dashboard';
+export const WORKSPACES = [
+  { id: 'terminal', label: 'Trading Terminal', iconName: 'terminal', hint: 'Live Chart, Vision & Execution' },
+  { id: 'scanner', label: 'Signal Scanner', iconName: 'radar', hint: 'Multi-Asset LightGBM Screener' },
+  { id: 'strategy-lab', label: 'Strategy Lab', iconName: 'flask', hint: 'Backtester, Chart Log & Retrain' },
+  { id: 'journal', label: 'Risk & Journal', iconName: 'shield', hint: 'Daily Drawdown Guard & Trade Log' },
+];
 
-// ============================================
-// Navigation
-// ============================================
-function initNavigation() {
-  const navItems = document.querySelectorAll('.nav-item[data-page]');
-  
-  navItems.forEach(item => {
-    item.addEventListener('click', (e) => {
-      e.preventDefault();
-      const page = item.dataset.page;
-      navigateTo(page);
-    });
-  });
+export const appState = {
+  workspace: 'terminal',
+  activePair: 'EURUSD',
+  activeTimeframe: '1h',
+  railCollapsed: false,
+  health: { connected: false, metrics: null },
+  cleanup: null,
+};
+
+let cmdOpen = false;
+let cmdSelectedIndex = 0;
+let cmdFilteredItems = [];
+
+function migrateLegacyStorage() {
+  try {
+    const oldData = localStorage.getItem('tv_trades');
+    const newData = localStorage.getItem(STORAGE_KEYS.TRADE_JOURNAL);
+    if (oldData && !newData) {
+      localStorage.setItem(STORAGE_KEYS.TRADE_JOURNAL, oldData);
+    }
+  } catch {
+    // ignore storage migration errors
+  }
 }
 
-async function navigateTo(page) {
-  window.navigateTo = navigateTo; // Expose globally for login page
-  currentPage = page;
-  
-  // Update active nav
-  document.querySelectorAll('.nav-item[data-page]').forEach(item => {
-    item.classList.toggle('active', item.dataset.page === page);
+export function getRiskSettings() {
+  const saved = storage.get(STORAGE_KEYS.RISK_SETTINGS);
+  return {
+    balance: Number(saved?.balance) > 0 ? Number(saved.balance) : 10000,
+    riskPct: Number(saved?.riskPct) > 0 ? Number(saved.riskPct) : 1.0,
+    maxDailyLossPct: Number(saved?.maxDailyLossPct) > 0 ? Number(saved.maxDailyLossPct) : 5.0,
+  };
+}
+
+export function saveRiskSettings(partial) {
+  const next = { ...getRiskSettings(), ...partial };
+  storage.set(STORAGE_KEYS.RISK_SETTINGS, next);
+  refreshDailyLossGuard();
+  return next;
+}
+
+export function computeDailyGuardStats() {
+  const settings = getRiskSettings();
+  const journal = storage.get(STORAGE_KEYS.TRADE_JOURNAL) || [];
+  const todayStr = new Date().toISOString().slice(0, 10);
+
+  let todayPnl = 0;
+  for (const t of journal) {
+    const dateKey = (t.date || t.timestamp || '').slice(0, 10);
+    if (dateKey === todayStr && (t.status === 'win' || t.status === 'loss' || t.status === 'breakeven' || t.pnl != null)) {
+      todayPnl += Number(t.pnl || 0);
+    }
+  }
+
+  const maxDailyLossUsd = settings.balance * (settings.maxDailyLossPct / 100);
+  const drawdownUsd = todayPnl < 0 ? Math.abs(todayPnl) : 0;
+  const drawdownPctOfBalance = settings.balance > 0 ? (drawdownUsd / settings.balance) * 100 : 0;
+  const utilizationPct = maxDailyLossUsd > 0 ? Math.min(100, (drawdownUsd / maxDailyLossUsd) * 100) : 0;
+
+  let level = 'safe';
+  if (utilizationPct >= 100) level = 'tripped';
+  else if (utilizationPct >= 65) level = 'warning';
+
+  return {
+    settings,
+    todayPnl,
+    drawdownUsd,
+    drawdownPctOfBalance,
+    maxDailyLossUsd,
+    utilizationPct,
+    level,
+  };
+}
+
+export function refreshDailyLossGuard() {
+  const badge = document.getElementById('daily-guard-badge');
+  if (!badge) return;
+  const stats = computeDailyGuardStats();
+  badge.className = `guard-badge ${stats.level}`;
+  const sign = stats.todayPnl > 0 ? '+' : stats.todayPnl < 0 ? '-' : '';
+  const absPnl = Math.abs(stats.todayPnl).toFixed(0);
+  const label = stats.level === 'tripped'
+    ? `Guard Tripped (${sign}$${absPnl})`
+    : stats.level === 'warning'
+    ? `Guard Warn (${sign}$${absPnl})`
+    : `Loss Guard: Safe (${sign}$${absPnl})`;
+
+  badge.innerHTML = `${icon('shield', 13)}<span class="guard-badge-label mono">${label}</span>`;
+  badge.title = `Today P&L: ${sign}$${absPnl} | Max Daily Loss Limit: -$${stats.maxDailyLossUsd.toFixed(0)} (${stats.settings.maxDailyLossPct}%)`;
+}
+
+window.refreshDailyLossGuard = refreshDailyLossGuard;
+
+function renderShellDOM() {
+  const app = document.getElementById('app');
+  app.innerHTML = `
+    <header class="top-bar">
+      <div class="top-bar-left">
+        <button class="rail-toggle-btn" id="rail-toggle-btn" title="Toggle Navigation Rail">
+          ${icon('sidebar', 16)}
+        </button>
+        <div class="brand-mark">
+          <div class="brand-emblem">${icon('hexLogo', 16)}</div>
+          <span>TradeVision <span class="brand-ai">AI</span></span>
+        </div>
+        <div class="engine-pill">
+          <span class="engine-pill-dot"></span>
+          <span>LightGBM &bull; yfinance</span>
+        </div>
+      </div>
+
+      <div class="top-bar-center">
+        <button class="cmd-trigger" id="cmd-trigger" type="button">
+          <span class="cmd-trigger-left">
+            ${icon('search', 14)}
+            <span>Search pairs, stocks, or commands...</span>
+          </span>
+          <kbd class="kbd-shortcut">Ctrl+K</kbd>
+        </button>
+      </div>
+
+      <div class="top-bar-right">
+        <button class="guard-badge safe" id="daily-guard-badge" type="button" title="Daily Loss Guard">
+          ${icon('shield', 13)}
+          <span class="guard-badge-label mono">Loss Guard: Safe</span>
+        </button>
+        <div class="health-badge" id="backend-health-badge" title="Checking FastAPI backend...">
+          <span class="health-dot"></span>
+          <span id="backend-health-text">Connecting...</span>
+        </div>
+      </div>
+    </header>
+
+    <div class="shell-body">
+      <aside class="left-rail" id="left-rail">
+        <div>
+          <div class="rail-section-label">Workspaces</div>
+          <nav class="rail-nav" id="rail-nav">
+            ${WORKSPACES.map(ws => `
+              <button class="rail-item ${ws.id === appState.workspace ? 'active' : ''}"
+                      data-workspace="${ws.id}"
+                      title="${ws.label}">
+                ${icon(ws.iconName, 17)}
+                <span class="rail-label">${ws.label}</span>
+              </button>
+            `).join('')}
+          </nav>
+        </div>
+
+        <div class="rail-footer">
+          <div class="rail-meta-card" id="rail-model-meta">
+            <div style="font-weight:600;color:var(--text-primary);display:flex;align-items:center;gap:6px;">
+              ${icon('activity', 13)} <span>LightGBM Engine</span>
+            </div>
+            <div class="rail-meta-row">
+              <span class="text-muted">Val AUC</span>
+              <span class="mono" id="rail-auc-val">--</span>
+            </div>
+            <div class="rail-meta-row">
+              <span class="text-muted">Val Acc</span>
+              <span class="mono" id="rail-acc-val">--</span>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <main class="workspace-root" id="workspace-root"></main>
+    </div>
+
+    <!-- Ctrl+K Command Palette -->
+    <div class="cmd-backdrop" id="cmd-backdrop" role="dialog" aria-modal="true" aria-label="Command Palette">
+      <div class="cmd-modal">
+        <div class="cmd-input-row">
+          ${icon('search', 16)}
+          <input type="text" class="cmd-input" id="cmd-input" placeholder="Type a symbol (EURUSD, AAPL, BTCUSDT) or workspace..." autocomplete="off" />
+          <kbd class="kbd-shortcut">ESC</kbd>
+        </div>
+        <div class="cmd-results" id="cmd-results"></div>
+        <div class="cmd-footer">
+          <span>Use &uarr;&darr; to navigate, Enter to select</span>
+          <span class="mono">TradeVision Terminal</span>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+export async function navigateTo(workspaceId, opts = {}) {
+  const valid = WORKSPACES.some(w => w.id === workspaceId);
+  const target = valid ? workspaceId : 'terminal';
+
+  if (typeof appState.cleanup === 'function') {
+    try {
+      appState.cleanup();
+    } catch (err) {
+      console.warn('Workspace cleanup warning:', err);
+    }
+    appState.cleanup = null;
+  }
+
+  appState.workspace = target;
+  if (opts.pair) appState.activePair = opts.pair;
+  if (opts.timeframe) appState.activeTimeframe = opts.timeframe;
+
+  document.querySelectorAll('.rail-item[data-workspace]').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.workspace === target);
   });
 
-  // Update topbar
-  const titles = {
-    'dashboard': ['Dashboard', 'AI-Powered Market Overview'],
-    'chart-analysis': ['Chart Analysis', 'Upload & Analyze Chart Patterns'],
-    'markets': ['Live Markets', 'Real-Time Market Data'],
-    'signals': ['Trade Signals', 'AI-Generated Trading Signals'],
-    'ai-insights': ['AI Insights', 'Smart Market Intelligence'],
-    'history': ['Database Backups', 'Your Saved Chart Analyses'],
-    'risk-manager': ['Risk Manager', 'Position Sizing & Risk Control'],
-    'trade-journal': ['Trade Journal', 'Log, Track & Analyze Your Trades'],
-    'model-tracker': ['Model Tracker', 'Monitor Signal Models & Backtest Accuracy'],
+  const leftRail = document.getElementById('left-rail');
+  if (leftRail) leftRail.classList.remove('mobile-open');
 
-    'secret': ['Secret Admin', 'Hidden Admin Area']
-  };
+  const root = document.getElementById('workspace-root');
+  if (!root) return;
 
-  const [title, subtitle] = titles[page] || ['Dashboard', ''];
-  document.getElementById('page-title').textContent = title;
-  document.getElementById('page-subtitle').textContent = subtitle;
-
-  // Render page
-  const container = document.getElementById('page-container');
-  container.style.animation = 'none';
-  container.offsetHeight; // force reflow
-  container.style.animation = 'fadeIn 0.4s ease';
-
-
-
-  // Show skeleton loader
-  container.innerHTML = `
-    <div class="skeleton-loader" style="width: 100%; height: 60vh; border-radius: var(--radius-lg); background: var(--surface-light); animation: pulse 1.5s infinite; display: flex; align-items: center; justify-content: center; color: var(--gray-500);">
-      Loading...
+  root.innerHTML = `
+    <div style="flex:1;display:flex;align-items:center;justify-content:center;gap:10px;color:var(--text-secondary);">
+      <span class="spinner"></span>
+      <span>Loading workspace...</span>
     </div>
   `;
 
-  // Helper to load CSS dynamically
-  const loadPageCSS = (pageName) => {
-    const cssId = `css-${pageName}`;
-    if (!document.getElementById(cssId)) {
-      const link = document.createElement('link');
-      link.id = cssId;
-      link.rel = 'stylesheet';
-      link.href = `/src/styles/pages/${pageName}.css`;
-      document.head.appendChild(link);
-    }
-  };
-
   try {
-    switch (page) {
-      case 'dashboard': {
-        const { renderDashboard } = await import('./pages/dashboard.js');
-        renderDashboard(container); 
-        break;
-      }
-      case 'chart-analysis': {
-        loadPageCSS('chart');
-        const { renderChartAnalysis } = await import('./pages/chartAnalysis.js');
-        renderChartAnalysis(container); 
-        break;
-      }
-      case 'markets': {
-        loadPageCSS('markets');
-        const { renderMarkets } = await import('./pages/markets.js');
-        renderMarkets(container); 
-        break;
-      }
-      case 'signals': {
-        loadPageCSS('signals');
-        const { renderSignals } = await import('./pages/signals.js');
-        renderSignals(container); 
-        break;
-      }
-      case 'ai-insights': {
-        loadPageCSS('aiInsights');
-        const { renderAIInsights } = await import('./pages/aiInsights.js');
-        renderAIInsights(container); 
-        break;
-      }
-      case 'history': {
-        loadPageCSS('history');
-        const { renderHistory } = await import('./pages/history.js');
-        renderHistory(container); 
-        break;
-      }
-      case 'risk-manager': {
-        loadPageCSS('riskManager');
-        const { renderRiskManager } = await import('./pages/riskManager.js');
-        renderRiskManager(container); 
-        break;
-      }
-      case 'trade-journal': {
-        loadPageCSS('journal');
-        const { renderTradeJournal } = await import('./pages/tradeJournal.js');
-        renderTradeJournal(container); 
-        break;
-      }
-      case 'model-tracker': {
-        loadPageCSS('modelTracker');
-        const { renderModelTracker } = await import('./pages/modelTracker.js');
-        renderModelTracker(container);
-        break;
-      }
-
-
-    }
-  } catch (error) {
-    container.innerHTML = `<div style="padding: 2rem; color: #ef4444;">Failed to load page: ${error.message}</div>`;
-    console.error(error);
-  }
-
-  // Close sidebar on mobile
-  document.getElementById('sidebar').classList.remove('open');
-}
-
-// ============================================
-// Settings Modal
-// ============================================
-function initSettings() {
-  const modal = document.getElementById('settings-modal');
-  const openBtn = document.getElementById('settings-btn');
-  const closeBtn = document.getElementById('settings-close');
-
-  if (openBtn && modal) {
-    openBtn.addEventListener('click', () => {
-      modal.classList.add('active');
-    });
-  }
-
-  if (closeBtn && modal) {
-    closeBtn.addEventListener('click', () => modal.classList.remove('active'));
-  }
-
-  if (modal) {
-    modal.addEventListener('click', (e) => {
-      if (e.target === modal) modal.classList.remove('active');
-    });
-  }
-}
-
-async function updateApiStatus() {
-  const status = document.getElementById('api-status');
-  if (!status) return;
-  const dot = status.querySelector('.api-dot');
-  const text = status.querySelector('span');
-  
-  try {
-    const isHealthy = await checkHealth();
-    if (isHealthy) {
-      dot.classList.add('connected');
-      text.textContent = 'Twelve Data API';
-    } else {
-      dot.classList.remove('connected');
-      text.textContent = 'Backend Offline';
-    }
-  } catch {
-    dot.classList.remove('connected');
-    text.textContent = 'Backend Offline';
-  }
-}
-
-// ============================================
-// Mobile Menu
-// ============================================
-function initMobileMenu() {
-  const toggle = document.getElementById('menu-toggle');
-  const sidebar = document.getElementById('sidebar');
-  
-  toggle.addEventListener('click', () => {
-    sidebar.classList.toggle('open');
-  });
-
-  // Close on outside click
-  document.addEventListener('click', (e) => {
-    if (!sidebar.contains(e.target) && !toggle.contains(e.target)) {
-      sidebar.classList.remove('open');
-    }
-  });
-}
-
-// ============================================
-// Trade Journal Key Migration (tv_trades -> tradevision_trade_journal)
-// ============================================
-function migrateTradeJournalData() {
-  try {
-    const oldKey = 'tv_trades';
-    const newKey = STORAGE_KEYS.TRADE_JOURNAL;
-    const oldData = localStorage.getItem(oldKey);
-    const newData = localStorage.getItem(newKey);
-    if (oldData && !newData) {
-      localStorage.setItem(newKey, oldData);
-      console.log('Migrated trade journal data from tv_trades to', newKey);
+    if (target === 'terminal') {
+      const { renderTerminal } = await import('./pages/terminal.js');
+      appState.cleanup = await renderTerminal(root, opts);
+    } else if (target === 'scanner') {
+      const { renderScanner } = await import('./pages/scanner.js');
+      appState.cleanup = await renderScanner(root, opts);
+    } else if (target === 'strategy-lab') {
+      const { renderStrategyLab } = await import('./pages/strategyLab.js');
+      appState.cleanup = await renderStrategyLab(root, opts);
+    } else if (target === 'journal') {
+      const { renderJournal } = await import('./pages/journal.js');
+      appState.cleanup = await renderJournal(root, opts);
     }
   } catch (err) {
-    console.warn('Trade journal migration error:', err);
+    console.error('Failed to mount workspace:', err);
+    root.innerHTML = `
+      <div style="padding:24px;color:var(--bearish);">
+        Failed to load workspace "${escapeHtml(target)}": ${escapeHtml(err.message)}
+      </div>
+    `;
   }
 }
 
-// ============================================
-// Init
-// ============================================
-function init() {
-  migrateTradeJournalData();
-  initToasts();
-  initNavigation();
-  initSettings();
-  initMobileMenu();
-  updateApiStatus();
-  setInterval(updateApiStatus, 30000);
+window.navigateToWorkspace = navigateTo;
+window.openSymbolInTerminal = (pair, timeframe = null) => {
+  navigateTo('terminal', { pair, timeframe: timeframe || appState.activeTimeframe, runAnalyze: true });
+};
 
-  navigateTo('dashboard');
-}
+async function refreshBackendHealth() {
+  const badge = document.getElementById('backend-health-badge');
+  const text = document.getElementById('backend-health-text');
+  const aucEl = document.getElementById('rail-auc-val');
+  const accEl = document.getElementById('rail-acc-val');
+  if (!badge || !text) return;
 
-document.addEventListener('DOMContentLoaded', init);
+  try {
+    const res = await api.get('/health');
+    const healthy = res && res.status === 'healthy';
+    appState.health = { connected: healthy, metrics: res?.model_metrics || null };
 
-// ============================================
-// EFFECT 5 — 3D tilt on signal cards
-// ============================================
-function initTiltEffect() {
-  const cards = document.querySelectorAll(
-    '.signal-card, .trade-card, [class*="result-card"], [class*="analysis-card"]'
-  );
-  cards.forEach(card => {
-    card.style.transition = 'transform 0.15s ease';
-    card.style.willChange = 'transform';
-    card.addEventListener('mousemove', (e) => {
-      const rect = card.getBoundingClientRect();
-      const x = e.clientX - rect.left;
-      const y = e.clientY - rect.top;
-      const cx = rect.width / 2;
-      const cy = rect.height / 2;
-      const rotateX = ((y - cy) / cy) * -6;
-      const rotateY = ((x - cx) / cx) * 6;
-      card.style.transform = `perspective(800px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) translateZ(4px)`;
-    });
-    card.addEventListener('mouseleave', () => {
-      card.style.transform = 'perspective(800px) rotateX(0deg) rotateY(0deg) translateZ(0)';
-    });
-  });
-}
-
-document.addEventListener('DOMContentLoaded', () => {
-  setTimeout(initTiltEffect, 500);
-  document.addEventListener('pageChanged', initTiltEffect);
-});
-
-// ============================================
-// EFFECT 9 — Scroll reveal for cards and sections
-// ============================================
-function initScrollReveal() {
-  const observer = new IntersectionObserver((entries) => {
-    entries.forEach(entry => {
-      if (entry.isIntersecting) {
-        entry.target.style.opacity = '1';
-        entry.target.style.transform = 'translateY(0)';
-        observer.unobserve(entry.target);
-      }
-    });
-  }, { threshold: 0.1 });
-
-  const elements = document.querySelectorAll(
-    '[class*="card"], [class*="panel"], [class*="section"], [class*="result"]'
-  );
-
-  elements.forEach(el => {
-    el.style.opacity = '0';
-    el.style.transform = 'translateY(16px)';
-    el.style.transition = 'opacity 0.4s ease, transform 0.4s ease';
-    observer.observe(el);
-  });
-}
-
-document.addEventListener('DOMContentLoaded', () => {
-  setTimeout(initScrollReveal, 300);
-  document.addEventListener('pageChanged', () => {
-    setTimeout(initScrollReveal, 300);
-  });
-});
-
-// ============================================
-// EFFECT 10 — Typewriter effect for AI analysis summary text
-// ============================================
-function typewriterEffect(element, text, speed = 18) {
-  if (!element || !text) return;
-  element.textContent = '';
-  let i = 0;
-  const timer = setInterval(() => {
-    if (i < text.length) {
-      element.textContent += text.charAt(i);
-      i++;
+    if (healthy) {
+      badge.className = 'health-badge connected';
+      text.textContent = res.services?.model_loaded ? 'Connected' : 'API Ready';
+      const m = res.model_metrics || {};
+      if (aucEl && m.val_roc_auc != null) aucEl.textContent = Number(m.val_roc_auc).toFixed(3);
+      if (accEl && m.val_accuracy != null) accEl.textContent = `${(Number(m.val_accuracy) * 100).toFixed(1)}%`;
+      badge.title = `yfinance + LightGBM | Samples: ${m.sample_count ?? '--'} | AUC: ${m.val_roc_auc ?? '--'}`;
     } else {
-      clearInterval(timer);
+      badge.className = 'health-badge offline';
+      text.textContent = 'Offline';
     }
-  }, speed);
+  } catch {
+    appState.health = { connected: false, metrics: null };
+    badge.className = 'health-badge offline';
+    text.textContent = 'Offline';
+  }
 }
 
-window.typewriterEffect = typewriterEffect;
+window.refreshBackendHealth = refreshBackendHealth;
 
-// ============================================
-// EFFECT 11 — Copy to clipboard micro-interaction
-// ============================================
-function initCopyButtons() {
-  document.querySelectorAll('[data-copy], [class*="copy-btn"]').forEach(btn => {
+// ── Ctrl+K Command Palette ──────────────────
+function getPaletteCatalog() {
+  const symbolItems = ASSETS.map(a => ({
+    group: 'Symbols & Charts',
+    id: `sym:${a.key}`,
+    label: `${a.symbol} — ${a.name}`,
+    tag: a.category.toUpperCase(),
+    action: () => navigateTo('terminal', { pair: a.key, runAnalyze: true }),
+  }));
+
+  const workspaceItems = WORKSPACES.map(w => ({
+    group: 'Workspaces',
+    id: `ws:${w.id}`,
+    label: w.label,
+    tag: w.hint,
+    action: () => navigateTo(w.id),
+  }));
+
+  const commandItems = [
+    {
+      group: 'Quick Commands',
+      id: 'cmd:scan',
+      label: 'Scan All 12 Symbols Live',
+      tag: 'SCANNER',
+      action: () => navigateTo('scanner', { autoScan: true }),
+    },
+    {
+      group: 'Quick Commands',
+      id: 'cmd:backtest',
+      label: 'Open Backtester & Equity Curve',
+      tag: 'STRATEGY LAB',
+      action: () => navigateTo('strategy-lab', { tab: 'backtest' }),
+    },
+    {
+      group: 'Quick Commands',
+      id: 'cmd:uploads',
+      label: 'Open Chart Upload & LightGBM Training Log',
+      tag: 'RETRAIN',
+      action: () => navigateTo('strategy-lab', { tab: 'uploads' }),
+    },
+    {
+      group: 'Quick Commands',
+      id: 'cmd:vision',
+      label: 'Open Screenshot Vision Dropzone',
+      tag: 'TERMINAL',
+      action: () => navigateTo('terminal', { mode: 'vision' }),
+    },
+  ];
+
+  return [...symbolItems, ...workspaceItems, ...commandItems];
+}
+
+function renderPaletteResults(query = '') {
+  const resultsEl = document.getElementById('cmd-results');
+  if (!resultsEl) return;
+
+  const q = query.trim().toLowerCase();
+  const catalog = getPaletteCatalog();
+  cmdFilteredItems = q
+    ? catalog.filter(item =>
+        item.label.toLowerCase().includes(q) ||
+        item.tag.toLowerCase().includes(q) ||
+        item.group.toLowerCase().includes(q)
+      )
+    : catalog;
+
+  if (cmdSelectedIndex >= cmdFilteredItems.length) cmdSelectedIndex = 0;
+
+  if (!cmdFilteredItems.length) {
+    resultsEl.innerHTML = `<div style="padding:20px;text-align:center;color:var(--text-muted);">No matching symbols or commands for "${escapeHtml(query)}".</div>`;
+    return;
+  }
+
+  let html = '';
+  let lastGroup = '';
+  cmdFilteredItems.forEach((item, idx) => {
+    if (item.group !== lastGroup) {
+      html += `<div class="cmd-group-title">${escapeHtml(item.group)}</div>`;
+      lastGroup = item.group;
+    }
+    html += `
+      <button type="button" class="cmd-option ${idx === cmdSelectedIndex ? 'selected' : ''}" data-cmd-idx="${idx}">
+        <span class="cmd-option-left">${escapeHtml(item.label)}</span>
+        <span class="cmd-option-tag">${escapeHtml(item.tag)}</span>
+      </button>
+    `;
+  });
+
+  resultsEl.innerHTML = html;
+
+  resultsEl.querySelectorAll('.cmd-option').forEach(btn => {
     btn.addEventListener('click', () => {
-      const text = btn.dataset.copy || btn.previousElementSibling?.textContent;
-      if (!text) return;
-      navigator.clipboard.writeText(text.trim()).then(() => {
-        const original = btn.textContent;
-        btn.textContent = 'Copied!';
-        btn.style.color = '#00B300';
-        setTimeout(() => {
-          btn.textContent = original;
-          btn.style.color = '';
-        }, 1800);
-      });
+      const idx = Number(btn.dataset.cmdIdx);
+      executePaletteItem(idx);
     });
   });
 }
 
-document.addEventListener('DOMContentLoaded', () => {
-  setTimeout(initCopyButtons, 500);
-  document.addEventListener('pageChanged', initCopyButtons);
-});
+function executePaletteItem(idx) {
+  const item = cmdFilteredItems[idx];
+  if (!item) return;
+  closeCommandPalette();
+  item.action();
+}
+
+function openCommandPalette() {
+  const backdrop = document.getElementById('cmd-backdrop');
+  const input = document.getElementById('cmd-input');
+  if (!backdrop || !input) return;
+  cmdOpen = true;
+  cmdSelectedIndex = 0;
+  backdrop.classList.add('open');
+  input.value = '';
+  renderPaletteResults('');
+  setTimeout(() => input.focus(), 10);
+}
+
+function closeCommandPalette() {
+  const backdrop = document.getElementById('cmd-backdrop');
+  if (!backdrop) return;
+  cmdOpen = false;
+  backdrop.classList.remove('open');
+}
+
+function bindShellEvents() {
+  document.getElementById('rail-nav')?.addEventListener('click', (e) => {
+    const btn = e.target.closest('.rail-item[data-workspace]');
+    if (!btn) return;
+    navigateTo(btn.dataset.workspace);
+  });
+
+  document.getElementById('rail-toggle-btn')?.addEventListener('click', () => {
+    const rail = document.getElementById('left-rail');
+    if (!rail) return;
+    if (window.innerWidth <= 900) {
+      rail.classList.toggle('mobile-open');
+    } else {
+      appState.railCollapsed = !appState.railCollapsed;
+      rail.classList.toggle('collapsed', appState.railCollapsed);
+      window.dispatchEvent(new Event('resize'));
+    }
+  });
+
+  document.getElementById('daily-guard-badge')?.addEventListener('click', () => {
+    navigateTo('journal');
+  });
+
+  document.getElementById('cmd-trigger')?.addEventListener('click', openCommandPalette);
+
+  const backdrop = document.getElementById('cmd-backdrop');
+  backdrop?.addEventListener('click', (e) => {
+    if (e.target === backdrop) closeCommandPalette();
+  });
+
+  const cmdInput = document.getElementById('cmd-input');
+  cmdInput?.addEventListener('input', (e) => {
+    cmdSelectedIndex = 0;
+    renderPaletteResults(e.target.value);
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+      e.preventDefault();
+      if (cmdOpen) closeCommandPalette();
+      else openCommandPalette();
+      return;
+    }
+
+    if (!cmdOpen) return;
+
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      closeCommandPalette();
+    } else if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      if (cmdFilteredItems.length) {
+        cmdSelectedIndex = (cmdSelectedIndex + 1) % cmdFilteredItems.length;
+        renderPaletteResults(cmdInput?.value || '');
+        document.querySelector(`.cmd-option[data-cmd-idx="${cmdSelectedIndex}"]`)?.scrollIntoView({ block: 'nearest' });
+      }
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      if (cmdFilteredItems.length) {
+        cmdSelectedIndex = (cmdSelectedIndex - 1 + cmdFilteredItems.length) % cmdFilteredItems.length;
+        renderPaletteResults(cmdInput?.value || '');
+        document.querySelector(`.cmd-option[data-cmd-idx="${cmdSelectedIndex}"]`)?.scrollIntoView({ block: 'nearest' });
+      }
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      executePaletteItem(cmdSelectedIndex);
+    }
+  });
+}
+
+function initApp() {
+  migrateLegacyStorage();
+  initToasts();
+  renderShellDOM();
+  bindShellEvents();
+  refreshDailyLossGuard();
+  refreshBackendHealth();
+  setInterval(refreshBackendHealth, 25000);
+
+  navigateTo('terminal');
+}
+
+document.addEventListener('DOMContentLoaded', initApp);
+window.showToast = showToast;

@@ -144,80 +144,60 @@ export function processMessage(userMessage) {
 
 function buildAnalysisSummary() {
   if (!currentAnalysis) {
-    return "No chart has been analyzed yet. Upload a chart screenshot and run the analysis first, then I can discuss the results with you! 📊";
+    return "No chart or symbol has been analyzed yet. Click **Analyze Setup** on the active pair first so I can inspect the LightGBM signal and indicators! 📊";
   }
 
   const a = currentAnalysis;
-  const dir = a.trend?.direction || 'unknown';
-  const str = a.trend?.strength || 'unknown';
+  const dir = a.trend?.direction || 'sideways';
+  const str = a.trend?.strength || 'weak';
   const rec = a.signals?.recommendation || 'HOLD';
-  const conf = a.signals?.confidence || 'unknown';
+  const conf = a.signals?.confidence || 'low';
+  const mlProb = a.ml_win_probability ?? a.signals?.ml_win_probability;
 
-  return `**Current Analysis Summary** 📊\n\n` +
+  const sigBadge = rec.includes('BUY') ? `🟢 ${rec}` : rec.includes('SELL') ? `🔴 ${rec}` : `🟡 ${rec}`;
+
+  return `**Current Analysis Summary (${a.symbol || a.pair || 'Active Pair'})**\n\n` +
     `**Trend:** ${dir.charAt(0).toUpperCase() + dir.slice(1)} (${str})\n` +
-    `**Signal:** ${rec === 'BUY' ? '🟢 BUY' : rec === 'SELL' ? '🔴 SELL' : '🟡 HOLD'}\n` +
-    `**Confidence:** ${conf}\n\n` +
-    `**Key Levels:**\n` +
-    `• Entry: **${a.signals?.entry_price || 'N/A'}**\n` +
-    `• Stop Loss: **${a.signals?.stop_loss || 'N/A'}**\n` +
-    `• TP1: **${a.signals?.take_profit_1 || 'N/A'}**\n` +
-    `• TP2: **${a.signals?.take_profit_2 || 'N/A'}**\n` +
-    `• TP3: **${a.signals?.take_profit_3 || 'N/A'}**\n` +
-    `• R:R: **${a.signals?.risk_reward_ratio || 'N/A'}**\n\n` +
-    `**Patterns Detected:** ${(a.patterns?.detected || []).join(', ') || 'None'}\n\n` +
-    `${a.trend?.description || ''}\n\n` +
-    `💡 Ask me about entry timing, risk management, or any specific indicator!`;
+    `**Signal:** ${sigBadge} (${conf})\n` +
+    (mlProb != null ? `**LightGBM Win Prob:** ${Number(mlProb).toFixed(1)}% (1:2 R:R)\n` : '') +
+    `\n**Key Levels:**\n` +
+    `• Entry: **${a.signals?.entry_price ?? 'N/A'}**\n` +
+    `• Stop Loss: **${a.signals?.stop_loss ?? 'N/A'}**\n` +
+    `• Take Profit: **${a.signals?.take_profit_1 ?? 'N/A'}**\n` +
+    `• R:R: **${a.signals?.risk_reward_ratio ?? 'N/A'}**\n\n` +
+    `${(a.reasons && a.reasons.length) ? `**Confluence:** ${a.reasons.join(' ')}` : (a.trend?.description || '')}\n\n` +
+    `Ask me about entry timing, stop loss placement, position sizing, or indicators.`;
 }
 
 function buildTradeAdvice() {
   if (!currentAnalysis) {
-    return "I need to see a chart analysis first! Upload a chart and run the analysis, then I'll give you my honest take on whether it's tradeable. 📊";
+    return "Analyze a symbol or chart first using **Analyze Setup**, then I'll evaluate the risk and confluence for you.";
   }
 
   const a = currentAnalysis;
-  const rec = a.signals?.recommendation;
-  const conf = a.signals?.confidence;
+  const rec = String(a.signals?.recommendation || 'HOLD');
+  const conf = a.signals?.confidence || 'low';
+  const mlProb = a.ml_win_probability ?? a.signals?.ml_win_probability;
 
   let advice;
-  if (rec === 'BUY' && conf === 'high') {
-    advice = `Based on my analysis, this looks like a **strong BUY setup** 🟢\n\n`;
-    advice += `**Why:**\n`;
-    advice += `• Trend is ${a.trend?.direction} with ${a.trend?.strength} momentum\n`;
-    advice += `• Patterns detected: ${(a.patterns?.detected || []).join(', ')}\n`;
-    advice += `• Risk-reward ratio: ${a.signals?.risk_reward_ratio}\n\n`;
-    advice += `**Trade Plan:**\n`;
-    advice += `• Enter at **${a.signals?.entry_price}**\n`;
-    advice += `• Stop loss at **${a.signals?.stop_loss}**\n`;
-    advice += `• TP1: ${a.signals?.take_profit_1} | TP2: ${a.signals?.take_profit_2} | TP3: ${a.signals?.take_profit_3}\n\n`;
-  } else if (rec === 'SELL' && conf === 'high') {
-    advice = `Based on my analysis, this looks like a **strong SELL setup** 🔴\n\n`;
-    advice += `**Why:**\n`;
-    advice += `• Trend is ${a.trend?.direction} with ${a.trend?.strength} momentum\n`;
-    advice += `• Patterns detected: ${(a.patterns?.detected || []).join(', ')}\n`;
-    advice += `• Risk-reward ratio: ${a.signals?.risk_reward_ratio}\n\n`;
-    advice += `**Trade Plan:**\n`;
-    advice += `• Enter short at **${a.signals?.entry_price}**\n`;
-    advice += `• Stop loss at **${a.signals?.stop_loss}**\n`;
-    advice += `• TP1: ${a.signals?.take_profit_1} | TP2: ${a.signals?.take_profit_2} | TP3: ${a.signals?.take_profit_3}\n\n`;
-  } else if (rec === 'HOLD' || conf === 'low') {
-    advice = `⚠️ I'd recommend **staying out** of this trade right now.\n\n`;
-    advice += `**Reasons:**\n`;
-    advice += `• Trend shows ${a.trend?.direction} with ${a.trend?.strength} conviction\n`;
-    advice += `• Confidence is ${conf} — not enough edge\n`;
-    advice += `• Market may be in consolidation/indecision\n\n`;
-    advice += `**What to do:** Wait for clearer signals. Sometimes the best trade is no trade.\n\n`;
+  if (rec.includes('BUY') && rec !== 'HOLD') {
+    advice = `Current setup reads **${rec}** (${conf} conviction${mlProb != null ? `, LightGBM win prob ${Number(mlProb).toFixed(1)}%` : ''}).\n\n` +
+      `• Entry: **${a.signals?.entry_price ?? 'N/A'}**\n` +
+      `• Stop Loss: **${a.signals?.stop_loss ?? 'N/A'}**\n` +
+      `• Take Profit: **${a.signals?.take_profit_1 ?? 'N/A'}** (${a.signals?.risk_reward_ratio || '1:2'})\n\n`;
+  } else if (rec.includes('SELL')) {
+    advice = `Current setup reads **${rec}** (${conf} conviction${mlProb != null ? `, LightGBM win prob ${Number(mlProb).toFixed(1)}%` : ''}).\n\n` +
+      `• Short Entry: **${a.signals?.entry_price ?? 'N/A'}**\n` +
+      `• Stop Loss: **${a.signals?.stop_loss ?? 'N/A'}**\n` +
+      `• Take Profit: **${a.signals?.take_profit_1 ?? 'N/A'}** (${a.signals?.risk_reward_ratio || '1:2'})\n\n`;
   } else {
-    advice = `There's a potential **${rec}** signal with **${conf}** confidence.\n\n`;
-    advice += `• Entry: ${a.signals?.entry_price}\n`;
-    advice += `• SL: ${a.signals?.stop_loss}\n`;
-    advice += `• TP: ${a.signals?.take_profit_1}\n\n`;
+    advice = `⚠️ Signal is **HOLD** — LightGBM / indicator structure recommends staying patient.\n\n` +
+      `• Trend: ${a.trend?.direction || 'sideways'} (${a.trend?.strength || 'weak'})\n` +
+      (mlProb != null ? `• LightGBM Win Prob: **${Number(mlProb).toFixed(1)}%** (needs >= 38% + aligned EMA-20/MACD)\n` : '') +
+      `• Wait for clean EMA-20 + MACD confluence before committing capital.\n\n`;
   }
 
-  advice += `⚠️ **Remember:** No signal is 100% guaranteed. Always:\n`;
-  advice += `• Risk only **1-2%** of your account\n`;
-  advice += `• Use a **stop loss** — no exceptions\n`;
-  advice += `• Don't chase the market if you missed the entry`;
-
+  advice += `Risk rule: keep exposure at **0.5%–2%** per trade and always honor the stop loss.`;
   return advice;
 }
 

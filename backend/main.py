@@ -15,8 +15,9 @@ from dotenv import load_dotenv
 # ── Load .env ──────────────────────────────────────────
 load_dotenv(os.path.join(os.path.dirname(__file__), ".env"))
 
-# ── Ensure ai_model/ is importable by route modules ───
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "ai_model"))
+# ── Ensure backend/ and ai_model/ are importable by route modules ───
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "ai_model"))
 
 # ── Import routers ────────────────────────────────────
 from routes.predict import router as predict_router
