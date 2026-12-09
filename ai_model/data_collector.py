@@ -17,7 +17,7 @@ import pandas as pd
 import yfinance as yf
 
 from indicators import compute_indicators_df, get_latest_indicators
-from mt5_bridge import get_mt5_price, get_mt5_ohlc
+from mt5_bridge import get_mt5_price, get_mt5_ohlc, ensure_mt5_connected, get_mt5_connect_epoch
 
 # ── Logging ─────────────────────────────────────────────
 logging.basicConfig(
@@ -117,6 +117,20 @@ _OHLC_CACHE: Dict[Tuple[str, str, str], Tuple[float, pd.DataFrame]] = {}
 # ── Data-source & live-quote trackers (MT5 vs yfinance) ──
 _last_source: Dict[str, str] = {}
 _last_quote: Dict[str, dict] = {}
+_cached_mt5_epoch: int = 0
+
+
+def _flush_stale_cache_on_mt5_reconnect() -> None:
+    """Clear pre-MT5 yfinance cached quotes/candles once when MT5 connects late."""
+    global _cached_mt5_epoch
+    ensure_mt5_connected()
+    current_epoch = get_mt5_connect_epoch()
+    if current_epoch != _cached_mt5_epoch:
+        _PRICE_CACHE.clear()
+        _OHLC_CACHE.clear()
+        _last_source.clear()
+        _last_quote.clear()
+        _cached_mt5_epoch = current_epoch
 
 
 def get_pair_data_source(pair: str) -> str:
@@ -296,6 +310,7 @@ def get_current_price(pair: str) -> float | None:
         logger.error(f"Unsupported pair: {pair}")
         return None
 
+    _flush_stale_cache_on_mt5_reconnect()
     now_mono = time.monotonic()
     cached = _PRICE_CACHE.get(pair_u)
     if cached and now_mono < cached[0]:
@@ -388,6 +403,7 @@ def get_ohlc_history(
     yf_interval = YF_INTERVAL_MAP[norm_interval]
     effective_period = _select_valid_period(norm_interval, outputsize, period=period)
 
+    _flush_stale_cache_on_mt5_reconnect()
     cache_key = (pair_u, norm_interval, effective_period)
     now_mono = time.monotonic()
     cached = _OHLC_CACHE.get(cache_key)

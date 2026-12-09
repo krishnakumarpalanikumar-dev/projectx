@@ -50,6 +50,8 @@ class AnalyzeRequest(BaseModel):
     pair: str
     timeframe: str = "1h"
     analysis_depth: str = "standard"
+    vision_mode: bool = False
+    visual_bias: Optional[str] = None
 
 
 class ImageRequest(BaseModel):
@@ -135,6 +137,8 @@ async def analyze(req: AnalyzeRequest):
     atr_val = data.get("atr")
     if atr_val is None or atr_val <= 0:
         atr_val = calculate_atr(ohlc, period=14)
+    if req.vision_mode and (atr_val is None or atr_val <= 0):
+        atr_val = max(float(current_price) * 0.002, 1e-5)
 
     # ── LightGBM ML inference ──────────────────────────
     ml_win_prob = float(predict_setup_probability(enriched_df.iloc[-1]))
@@ -173,6 +177,8 @@ async def analyze(req: AnalyzeRequest):
         h1_bias=h1_bias,
         spread=live_spread,
         data_source=data_source,
+        vision_mode=req.vision_mode,
+        visual_bias=req.visual_bias,
     )
 
     signal = sig_eval["signal"]
@@ -204,6 +210,7 @@ async def analyze(req: AnalyzeRequest):
         "risk_reward": risk_reward,
         "trend": trend,
         "trend_strength": trend_strength,
+        "setup_grade": sig_eval.get("setup_grade"),
         "indicators": {
             "rsi": rsi,
             "macd": macd,
@@ -322,6 +329,7 @@ async def predict_image(req: ImageRequest):
             "upload_id": logged_entry["upload_id"],
             "training_log_status": logged_entry["status"],
             "trend": trend,
+            "visual_bias": trend.upper(),
             "signal": signal,
             "confidence": round(confidence, 1),
             "current_price": live_price,

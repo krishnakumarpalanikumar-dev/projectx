@@ -27,7 +27,7 @@ log = logging.getLogger(__name__)
 _SUFFIXES = ["", "m", ".pro", ".raw", ".ecn", "c", "_o"]
 
 _ALIAS_MAP: dict[str, list[str]] = {
-    "XAUUSD": ["GOLD", "XAUUSD"],
+    "XAUUSD": ["XAUUSD", "GOLD"],
     "BTCUSDT": ["BTCUSD", "BTCUSDT"],
 }
 
@@ -35,7 +35,10 @@ _ALIAS_MAP: dict[str, list[str]] = {
 _symbol_cache: dict[str, str] = {}
 _mt5_lock = threading.Lock()
 _last_init_fail_mono: float = 0.0
-_INIT_FAIL_COOLDOWN_SEC = 5.0
+_connected_path: Optional[str] = None
+_connect_epoch: int = 0
+_was_connected: bool = False
+_INIT_FAIL_COOLDOWN_SEC = 3.0
 
 _MT5_PROCESS_NAMES = {
     "terminal64.exe",
@@ -60,15 +63,17 @@ if mt5 is not None:
     }
 
 
-def _is_mt5_terminal_running() -> bool:
+def _find_running_mt5_paths() -> list[str]:
     """
-    Fast (~5ms) check via Win32 Toolhelp32Snapshot to confirm an MT5 terminal
-    process is actually open before calling mt5.initialize() (which otherwise
-    attempts to spawn closed terminals or waits 60s for IPC timeout).
+    Fast (~8ms) check via Win32 Toolhelp32Snapshot + QueryFullProcessImageNameW
+    to list all currently running MT5 terminal executable paths.
+    Prioritizes Program Files / non-AppData installations ahead of AppData ghost copies.
     """
     if sys.platform != "win32":
-        return False
+        return []
 
+    paths: list[str] = []
+    seen_lower: set[str] = set()
     try:
         import ctypes.wintypes as w
 
@@ -87,9 +92,10 @@ def _is_mt5_terminal_running() -> bool:
             ]
 
         k32 = ctypes.windll.kernel32
+        PROCESS_QUERY_LIMITED_INFORMATION = 0x1000
         snap = k32.CreateToolhelp32Snapshot(0x00000002, 0)
         if snap == w.HANDLE(-1).value:
-            return False
+            return []
 
         try:
             pe = _PROCESSENTRY32W()
@@ -98,48 +104,137 @@ def _is_mt5_terminal_running() -> bool:
             while ok:
                 exe = pe.szExeFile.lower()
                 if exe in _MT5_PROCESS_NAMES or exe.startswith("metatrader"):
-                    return True
+                    h_proc = k32.OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, False, pe.th32ProcessID)
+                    full_path = ""
+                    if h_proc:
+                        try:
+                            buf = ctypes.create_unicode_buffer(520)
+                            size = w.DWORD(520)
+                            if k32.QueryFullProcessImageNameW(h_proc, 0, buf, ctypes.byref(size)):
+                                full_path = buf.value
+                        finally:
+                            k32.CloseHandle(h_proc)
+                    key = (full_path or exe).lower()
+                    if key not in seen_lower:
+                        seen_lower.add(key)
+                        paths.append(full_path)
                 ok = k32.Process32NextW(snap, ctypes.byref(pe))
         finally:
             k32.CloseHandle(snap)
     except Exception:
-        return False
+        return []
 
-    return False
+    # Sort so Program Files installs precede AppData ghost copies (and known working path first)
+    def _sort_key(p: str) -> tuple[int, int, str]:
+        pl = (p or "").lower()
+        is_cached = 0 if (_connected_path and pl == _connected_path.lower()) else 1
+        is_appdata = 1 if "\\appdata\\" in pl else 0
+        return (is_cached, is_appdata, pl)
+
+    paths.sort(key=_sort_key)
+    return paths
+
+
+def _is_mt5_terminal_running() -> bool:
+    """Return True if at least one MT5 terminal executable is currently running."""
+    return len(_find_running_mt5_paths()) > 0
+
+
+def get_mt5_connect_epoch() -> int:
+    """Return monotonically increasing counter incremented on each fresh MT5 connection."""
+    return _connect_epoch
 
 
 # ── Connection ───────────────────────────────────────────────────
 def ensure_mt5_connected() -> bool:
     """
     Return True only when an MT5 terminal is open/reachable AND an
-    account is logged in. Calls mt5.initialize() if needed when a
-    terminal process is running.
+    account is logged in. Automatically reconnects (throttled to max
+    once every 3 seconds on failures) when MT5 opens after Uvicorn.
     """
-    global _last_init_fail_mono
+    global _last_init_fail_mono, _connected_path, _connect_epoch, _was_connected
 
     if mt5 is None:
         return False
 
-    if not _is_mt5_terminal_running():
-        if _symbol_cache:
-            _symbol_cache.clear()
+    running_paths = _find_running_mt5_paths()
+    if not running_paths:
+        with _mt5_lock:
+            if _symbol_cache:
+                _symbol_cache.clear()
+            _connected_path = None
+            _last_init_fail_mono = 0.0
+            if _was_connected:
+                _was_connected = False
+                try:
+                    mt5.shutdown()
+                except Exception:
+                    pass
         return False
 
     with _mt5_lock:
         try:
-            if mt5.terminal_info() is None:
-                now_mono = time.monotonic()
-                if (now_mono - _last_init_fail_mono) < _INIT_FAIL_COOLDOWN_SEC:
-                    return False
-                try:
-                    ok = mt5.initialize(timeout=5000)
-                except TypeError:
-                    ok = mt5.initialize()
-                if not ok:
-                    _last_init_fail_mono = now_mono
-
-            if mt5.terminal_info() is not None and mt5.account_info() is not None:
+            ti = mt5.terminal_info()
+            ai = mt5.account_info()
+            if ti is not None and bool(getattr(ti, "connected", True)) and ai is not None:
+                _was_connected = True
                 return True
+
+            now_mono = time.monotonic()
+            if (now_mono - _last_init_fail_mono) < _INIT_FAIL_COOLDOWN_SEC:
+                return False
+
+            # Close stale IPC handle before fresh initialize attempt against live terminal64.exe
+            if _was_connected or ti is not None:
+                _was_connected = False
+                try:
+                    mt5.shutdown()
+                except Exception:
+                    pass
+
+            _symbol_cache.clear()
+            candidates = [p for p in running_paths if p] or [""]
+            for exe_path in candidates:
+                try:
+                    if exe_path:
+                        try:
+                            ok = mt5.initialize(path=exe_path, timeout=4000)
+                        except TypeError:
+                            ok = mt5.initialize(path=exe_path)
+                    else:
+                        try:
+                            ok = mt5.initialize(timeout=4000)
+                        except TypeError:
+                            ok = mt5.initialize()
+
+                    ti_new = mt5.terminal_info() if ok else None
+                    ai_new = mt5.account_info() if ok else None
+                    if ok and ti_new is not None and bool(getattr(ti_new, "connected", True)) and ai_new is not None:
+                        if exe_path:
+                            _connected_path = exe_path
+                        _last_init_fail_mono = 0.0
+                        _was_connected = True
+                        _connect_epoch += 1
+                        log.info("MT5 connected dynamically (login=%s, server=%s, epoch=%d)", ai_new.login, ai_new.server, _connect_epoch)
+                        return True
+                    mt5.shutdown()
+                except Exception:
+                    continue
+
+            # Fallback default initialize if explicit path attempts failed
+            try:
+                ok = mt5.initialize(timeout=4000)
+            except TypeError:
+                ok = mt5.initialize()
+            ti_fb = mt5.terminal_info() if ok else None
+            ai_fb = mt5.account_info() if ok else None
+            if ok and ti_fb is not None and bool(getattr(ti_fb, "connected", True)) and ai_fb is not None:
+                _last_init_fail_mono = 0.0
+                _was_connected = True
+                _connect_epoch += 1
+                log.info("MT5 connected via default initialize (login=%s, epoch=%d)", ai_fb.login, _connect_epoch)
+                return True
+
             _last_init_fail_mono = time.monotonic()
         except Exception as exc:
             _last_init_fail_mono = time.monotonic()
@@ -180,6 +275,13 @@ def resolve_mt5_symbol(pair: str) -> Optional[str]:
                     info = mt5.symbol_info(candidate)
                     if info is not None:
                         mt5.symbol_select(candidate, True)
+                        tick = mt5.symbol_info_tick(candidate)
+                        if tick is None or (tick.bid <= 0 and tick.ask <= 0 and tick.last <= 0):
+                            continue
+                        px = tick.last if tick.last > 0 else (tick.bid + tick.ask) / 2.0
+                        # Reject equity tickers named GOLD (e.g. Barrick Gold ~$40) for Spot Gold XAUUSD
+                        if pair_upper == "XAUUSD" and px < 200.0:
+                            continue
                         _symbol_cache[pair_upper] = candidate
                         log.info("Resolved %s -> %s", pair_upper, candidate)
                         return candidate
@@ -211,6 +313,10 @@ def get_mt5_price(pair: str) -> Optional[dict]:
             return None
 
         price = tick.last if tick.last > 0 else (tick.bid + tick.ask) / 2.0
+        if price <= 0 or (tick.bid <= 0 and tick.ask <= 0):
+            return None
+        if pair.upper() == "XAUUSD" and price < 200.0:
+            return None
         spread = round(max(0.0, float(tick.ask - tick.bid)), 6)
         return {
             "price": float(price),

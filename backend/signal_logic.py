@@ -111,16 +111,37 @@ def generate_trade_signal(
     data_source: str = "yfinance",
     now_utc: Optional[datetime] = None,
     apply_session_filter: bool = True,
+    vision_mode: bool = False,
+    visual_bias: Optional[str] = None,
 ) -> Dict[str, Any]:
     """
     Evaluate trading signal combining structural trend/momentum conditions
     with LightGBM win probability, IST session threshold gating, MTF H1 trend
-    alignment (for 5m/15m), and live MT5 spread guards.
+    alignment (for 5m/15m), live MT5 spread guards, and optional decisive
+    Screenshot Vision execution mode.
     """
     session_info = classify_ist_session(now_utc)
     min_prob_pct = float(session_info["min_prob"]) if apply_session_filter else 38.0
     spread_result = check_spread_guard(pair, spread, data_source)
     bias_u = h1_bias.upper() if isinstance(h1_bias, str) and h1_bias.strip() else None
+    norm_tf = (timeframe or "").lower().strip()
+
+    if vision_mode:
+        return _generate_vision_trade_signal(
+            rsi=rsi,
+            macd=macd,
+            macd_signal=macd_signal,
+            close=close,
+            ema_20=ema_20,
+            ml_win_prob=ml_win_prob,
+            timeframe=timeframe,
+            norm_tf=norm_tf,
+            bias_u=bias_u,
+            session_info=session_info,
+            min_prob_pct=min_prob_pct,
+            spread_result=spread_result,
+            visual_bias=visual_bias,
+        )
 
     signal = "HOLD"
     confidence = "low"
@@ -275,7 +296,6 @@ def generate_trade_signal(
             reasons = _build_hold_reasons(rsi, macd, macd_signal, close, ema_20)
 
     # ── Multi-Timeframe Confluence Filter (M5/M15 must align with H1 bias) ──
-    norm_tf = (timeframe or "").lower().strip()
     if norm_tf in ("5m", "15m", "5min", "15min") and bias_u in ("BULLISH", "BEARISH", "NEUTRAL"):
         if ("BUY" in signal and bias_u != "BULLISH") or ("SELL" in signal and bias_u != "BEARISH"):
             signal = "HOLD"
@@ -303,6 +323,115 @@ def generate_trade_signal(
         "confidence_pct": round(confidence_pct, 1),
         "trend": trend,
         "trend_strength": trend_strength,
+        "setup_grade": None,
+        "reasons": reasons,
+        "mtf_bias": bias_u,
+        "ist_session": session_info,
+        "spread_guard": spread_result,
+    }
+
+
+def _generate_vision_trade_signal(
+    *,
+    rsi: float,
+    macd: float,
+    macd_signal: float,
+    close: float,
+    ema_20: float,
+    ml_win_prob: Optional[float],
+    timeframe: str,
+    norm_tf: str,
+    bias_u: Optional[str],
+    session_info: Dict[str, Any],
+    min_prob_pct: float,
+    spread_result: Dict[str, Any],
+    visual_bias: Optional[str],
+) -> Dict[str, Any]:
+    """Decisive BUY/SELL evaluation for Screenshot Vision without HOLD masking."""
+    prob_pct = round(float(ml_win_prob) * 100.0, 1) if ml_win_prob is not None else 40.0
+
+    # Compare directional BUY vs SELL edge anchored on LightGBM probability
+    prob_buy = prob_pct
+    prob_sell = prob_pct
+
+    if close > ema_20:
+        prob_buy += 2.5
+    elif close < ema_20:
+        prob_sell += 2.5
+
+    if macd > macd_signal:
+        prob_buy += 2.5
+    elif macd < macd_signal:
+        prob_sell += 2.5
+
+    vb_u = visual_bias.strip().upper() if isinstance(visual_bias, str) and visual_bias.strip() else None
+    if vb_u in ("BULLISH", "BUY", "STRONG BUY"):
+        prob_buy += 2.5
+    elif vb_u in ("BEARISH", "SELL", "STRONG SELL"):
+        prob_sell += 2.5
+
+    if prob_buy > prob_sell:
+        signal = "BUY"
+    elif prob_sell > prob_buy:
+        signal = "SELL"
+    else:
+        signal = "BUY" if close >= ema_20 else "SELL"
+
+    is_buy = signal == "BUY"
+    trend = "bullish" if is_buy else "bearish"
+
+    # Evaluate conviction vs scalp/caution triggers
+    caution_triggers: List[str] = []
+    if norm_tf in ("5m", "15m", "5min", "15min"):
+        expected_h1 = "BULLISH" if is_buy else "BEARISH"
+        if bias_u != expected_h1:
+            caution_triggers.append(
+                f"{timeframe} {signal} opposes H1 {bias_u or 'NEUTRAL'} bias"
+            )
+
+    if prob_pct < min_prob_pct:
+        caution_triggers.append(
+            f"LightGBM win probability ({prob_pct:.1f}%) is below {session_info['label']} minimum ({min_prob_pct:.1f}%)"
+        )
+
+    if spread_result["blocked"]:
+        caution_triggers.append(
+            f"live MT5 spread ({spread_result['spread']}) exceeds max ({spread_result['max_spread']})"
+        )
+
+    if caution_triggers:
+        setup_grade = "SCALP / CAUTION"
+        confidence = "medium" if prob_pct >= min_prob_pct and not spread_result["blocked"] else "low"
+        trend_strength = "moderate"
+    else:
+        setup_grade = "HIGH CONVICTION"
+        confidence = "high" if prob_pct >= 48.0 else "medium"
+        trend_strength = "strong" if prob_pct >= 48.0 else "moderate"
+
+    reasons: List[str] = []
+    if caution_triggers:
+        reasons.append(
+            f"Caution — {setup_grade}: {'; '.join(caution_triggers)}."
+        )
+    else:
+        reasons.append(
+            f"{setup_grade}: {timeframe} {signal} aligns with H1 confluence and {session_info['label']} probability floor ({min_prob_pct:.1f}%)."
+        )
+
+    reasons.append(
+        f"Screenshot Vision directional edge: BUY {prob_buy:.1f}% vs SELL {prob_sell:.1f}% (LightGBM base {prob_pct:.1f}%{f', visual bias {vb_u}' if vb_u else ''})."
+    )
+    reasons.append(
+        f"Candle close ({close:.5f}) is {'above' if close >= ema_20 else 'below'} EMA-20 ({ema_20:.5f}); MACD ({macd:.5f}) vs signal ({macd_signal:.5f}); RSI {rsi:.1f}."
+    )
+
+    return {
+        "signal": signal,
+        "confidence": confidence,
+        "confidence_pct": round(prob_pct, 1),
+        "trend": trend,
+        "trend_strength": trend_strength,
+        "setup_grade": setup_grade,
         "reasons": reasons,
         "mtf_bias": bias_u,
         "ist_session": session_info,

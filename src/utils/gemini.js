@@ -16,12 +16,45 @@ export function normalizePair(pair) {
 
 /**
  * Main analysis bridge:
- * Calls POST /predict/analyze (LightGBM + yfinance). If imageBase64 is provided,
- * also submits to POST /predict/image so the screenshot is pixel-scanned and logged
- * into ai_model/data/chart_upload_log.json for future LightGBM retraining.
+ * Calls POST /predict/analyze (LightGBM + MT5/yfinance). Supports both:
+ *   - analyzeChart(pair, timeframe, options = {})
+ *   - legacy analyzeChart(imageBase64, mimeType, pair, timeframe, currentPrice, analysisDepth, options = {})
  */
-export async function analyzeChart(imageBase64, mimeType, pair, timeframe, currentPrice = null, analysisDepth = 'standard') {
+export async function analyzeChart(arg0, arg1, arg2, arg3, arg4 = null, arg5 = 'standard', arg6 = {}) {
+  const isShortSig =
+    typeof arg0 === 'string' &&
+    !String(arg1 || '').startsWith('image/') &&
+    (arguments.length <= 2 || (arguments.length === 3 && (arg2 === null || typeof arg2 === 'object')));
+
+  let imageBase64 = null;
+  let mimeType = 'image/png';
+  let pair = '';
+  let timeframe = '1h';
+  let currentPrice = null;
+  let analysisDepth = 'standard';
+  let options = {};
+
+  if (isShortSig) {
+    pair = arg0;
+    timeframe = arg1 || '1h';
+    options = (arg2 && typeof arg2 === 'object') ? arg2 : {};
+    imageBase64 = options.imageBase64 || null;
+    mimeType = options.mimeType || 'image/png';
+    currentPrice = options.currentPrice ?? null;
+    analysisDepth = options.analysisDepth || 'standard';
+  } else {
+    imageBase64 = arg0;
+    mimeType = arg1 || 'image/png';
+    pair = arg2;
+    timeframe = arg3 || '1h';
+    currentPrice = arg4 ?? null;
+    analysisDepth = arg5 || 'standard';
+    options = (arg6 && typeof arg6 === 'object') ? arg6 : {};
+  }
+
   const normalizedPair = normalizePair(pair);
+  const visionMode = Boolean(options.visionMode);
+  let visualBias = options.visualBias || null;
 
   if (!normalizedPair && !imageBase64) {
     throw new Error('Please select a trading pair or attach a chart screenshot to analyze.');
@@ -30,25 +63,29 @@ export async function analyzeChart(imageBase64, mimeType, pair, timeframe, curre
   if (normalizedPair) {
     let uploadMeta = null;
     let pixelSummary = '';
+    let imgResult = null;
 
-    const analyzePromise = api.post('/predict/analyze', {
+    if (imageBase64) {
+      imgResult = await api.post('/predict/image', {
+        image_base64: imageBase64,
+        pair: normalizedPair,
+        timeframe: timeframe || '1h'
+      }).catch(err => {
+        console.warn('Chart image logging/scan warning:', err.message);
+        return null;
+      });
+      if (!visualBias && imgResult) {
+        visualBias = imgResult.visual_bias || (imgResult.trend ? String(imgResult.trend).toUpperCase() : null);
+      }
+    }
+
+    const result = await api.post('/predict/analyze', {
       pair: normalizedPair,
       timeframe: timeframe || '1h',
-      analysis_depth: analysisDepth || 'standard'
+      analysis_depth: analysisDepth || 'standard',
+      vision_mode: visionMode,
+      visual_bias: visualBias || null
     });
-
-    const imagePromise = imageBase64
-      ? api.post('/predict/image', {
-          image_base64: imageBase64,
-          pair: normalizedPair,
-          timeframe: timeframe || '1h'
-        }).catch(err => {
-          console.warn('Chart image logging/scan warning:', err.message);
-          return null;
-        })
-      : Promise.resolve(null);
-
-    const [result, imgResult] = await Promise.all([analyzePromise, imagePromise]);
 
     if (imgResult) {
       uploadMeta = {
@@ -90,7 +127,8 @@ export async function analyzeChart(imageBase64, mimeType, pair, timeframe, curre
         take_profit_1: result.take_profit != null ? result.take_profit : null,
         take_profit_2: null,
         take_profit_3: null,
-        risk_reward_ratio: result.risk_reward || null
+        risk_reward_ratio: result.risk_reward || null,
+        setup_grade: result.setup_grade || null
       },
       indicators: {
         rsi: result.indicators?.rsi ?? null,
@@ -114,6 +152,7 @@ export async function analyzeChart(imageBase64, mimeType, pair, timeframe, curre
       spread: result.spread ?? null,
       spread_guard: result.spread_guard || null,
       ml_win_probability: result.ml_win_probability ?? null,
+      setup_grade: result.setup_grade || null,
       upload: uploadMeta,
       reasons: result.reasons || [],
       summary: fullSummary,

@@ -32,13 +32,13 @@ async def root():
 
 @router.get("/health")
 async def health():
-    """Detailed health check."""
+    """Detailed health check — probes live MT5 terminal so late launches auto-connect."""
     model_meta = get_model_metadata()
-    mt5_connected = await run_in_threadpool(ensure_mt5_connected)
+    mt5_connected = bool(await run_in_threadpool(ensure_mt5_connected))
     return {
         "status": "healthy",
         "services": {
-            "market_data": "yfinance",
+            "market_data": "mt5_live" if mt5_connected else "yfinance",
             "mt5_connected": mt5_connected,
             "ml_engine": "lightgbm_model",
             "model_loaded": model_meta.get("loaded", False),

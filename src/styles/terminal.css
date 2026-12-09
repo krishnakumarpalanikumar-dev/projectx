@@ -243,10 +243,10 @@
   display: none;
   flex: 1;
   min-height: 360px;
-  padding: 18px;
+  padding: 12px 14px;
   overflow-y: auto;
   flex-direction: column;
-  gap: 14px;
+  gap: 10px;
   background: var(--bg-canvas);
 }
 
@@ -289,11 +289,130 @@
 
 .vision-preview-img {
   width: 100%;
-  max-height: 280px;
+  max-height: 150px;
   object-fit: contain;
   border-radius: var(--radius-md);
   background: #06070B;
   border: 1px solid var(--border-subtle);
+}
+
+/* Screenshot Vision Inline Context Bar & Verdict Card */
+.vision-context-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+}
+
+.vision-context-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.vision-pair-select {
+  height: 28px !important;
+  width: auto !important;
+  min-width: 155px;
+  font-family: var(--font-mono);
+  font-size: 11.5px !important;
+  font-weight: 600;
+  padding: 0 8px !important;
+}
+
+.vision-verdict-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  background: rgba(13, 16, 23, 0.92);
+  border: 1px solid var(--border-subtle);
+}
+
+.vision-verdict-card.verdict-buy {
+  border-color: rgba(16, 185, 129, 0.36);
+  box-shadow: inset 3px 0 0 #10B981;
+}
+
+.vision-verdict-card.verdict-sell {
+  border-color: rgba(244, 63, 94, 0.36);
+  box-shadow: inset 3px 0 0 #F43F5E;
+}
+
+.vision-verdict-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.vision-verdict-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 12px;
+  border-radius: 6px;
+  font-family: var(--font-mono);
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.vision-verdict-badge.buy {
+  background: rgba(16, 185, 129, 0.18);
+  color: #34D399;
+  border: 1px solid rgba(16, 185, 129, 0.5);
+}
+
+.vision-verdict-badge.sell {
+  background: rgba(244, 63, 94, 0.18);
+  color: #FB7185;
+  border: 1px solid rgba(244, 63, 94, 0.5);
+}
+
+.vision-verdict-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.vision-verdict-cell {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  padding: 8px 10px;
+}
+
+.vision-verdict-label {
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+}
+
+.vision-verdict-val {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin-top: 3px;
+}
+
+.vision-verdict-sub {
+  font-size: 10px;
+  color: var(--text-secondary);
+  margin-top: 2px;
 }
 
 /* Bottom Confluence Strip */
