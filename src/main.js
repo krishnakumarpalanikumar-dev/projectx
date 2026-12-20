@@ -12,6 +12,7 @@ export const WORKSPACES = [
   { id: 'terminal', label: 'Trading Terminal', iconName: 'terminal', hint: 'Live Chart, Vision & Execution' },
   { id: 'scanner', label: 'Signal Scanner', iconName: 'radar', hint: 'Multi-Asset LightGBM Screener' },
   { id: 'strategy-lab', label: 'Strategy Lab', iconName: 'flask', hint: 'Backtester, Chart Log & Retrain' },
+  { id: 'shadow-tracker', label: 'Shadow Tracker', iconName: 'activity', hint: 'Forward M15 Paper-Trade Ledger' },
   { id: 'journal', label: 'Risk & Journal', iconName: 'shield', hint: 'Daily Drawdown Guard & Trade Log' },
 ];
 
@@ -246,6 +247,9 @@ export async function navigateTo(workspaceId, opts = {}) {
     } else if (target === 'strategy-lab') {
       const { renderStrategyLab } = await import('./pages/strategyLab.js');
       appState.cleanup = await renderStrategyLab(root, opts);
+    } else if (target === 'shadow-tracker') {
+      const { renderShadowTracker } = await import('./pages/shadowTracker.js');
+      appState.cleanup = await renderShadowTracker(root, opts);
     } else if (target === 'journal') {
       const { renderJournal } = await import('./pages/journal.js');
       appState.cleanup = await renderJournal(root, opts);
@@ -336,6 +340,13 @@ function getPaletteCatalog() {
       label: 'Open Chart Upload & LightGBM Training Log',
       tag: 'RETRAIN',
       action: () => navigateTo('strategy-lab', { tab: 'uploads' }),
+    },
+    {
+      group: 'Quick Commands',
+      id: 'cmd:shadow',
+      label: 'Open Shadow Tracker Research Ledger',
+      tag: 'SHADOW',
+      action: () => navigateTo('shadow-tracker'),
     },
     {
       group: 'Quick Commands',

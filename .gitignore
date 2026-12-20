@@ -5,6 +5,7 @@ backend/node_modules/
 # Environment Variables
 .env
 .env.*
+!.env.example
 backend/.env
 *.env
 
@@ -18,6 +19,7 @@ __pycache__/
 .Python
 env/
 venv/
+.venv/
 ENV/
 env.bak/
 venv.bak/
@@ -34,8 +36,17 @@ project_export/
 project_export.zip
 projectx.zip
 
-# Runtime User Uploads & Training Logs
+# Runtime User Uploads, Local Market History & Shadow SQLite DB
 ai_model/data/
+ai_model/data/mt5_history/
+ai_model/data/shadow_trades.sqlite
+ai_model/data/chart_uploads/
+ai_model/data/chart_upload_log.json
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+*.db
+*.parquet
 
 # Logs
 npm-debug.log*

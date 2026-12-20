@@ -33,6 +33,9 @@ from data_collector import (
 )
 from indicators import compute_indicators_df
 from ml_model import predict_setup_probability, train_and_save_model, reload_model
+from v2_inference import predict_dual_direction, evaluate_sr_warning
+from indicators_v2 import resample_causal_htf
+from shadow_tracker import log_shadow_trade
 from chart_logger import (
     UPLOADS_DIR,
     log_uploaded_chart,
@@ -140,14 +143,16 @@ async def analyze(req: AnalyzeRequest):
     if req.vision_mode and (atr_val is None or atr_val <= 0):
         atr_val = max(float(current_price) * 0.002, 1e-5)
 
-    # ── LightGBM ML inference ──────────────────────────
-    ml_win_prob = float(predict_setup_probability(enriched_df.iloc[-1]))
-
-    # ── Multi-Timeframe H1 bias for M5 / M15 setups ────
+    # ── Multi-Timeframe H1 / H4 context for M5 / M15 / H1 ──
     h1_bias: Optional[str] = None
+    h1_df_for_v2: Optional[pd.DataFrame] = None
+    h4_df_for_v2: Optional[pd.DataFrame] = None
     if norm_timeframe in ("5m", "15m"):
         h1_data = get_full_analysis_data(pair, "1h")
         if h1_data and h1_data.get("ohlc") and h1_data.get("indicators"):
+            h1_df_for_v2 = h1_data.get("enriched_df")
+            if h1_df_for_v2 is not None and not h1_df_for_v2.empty and norm_timeframe == "15m":
+                h4_df_for_v2 = resample_causal_htf(h1_df_for_v2, "4h")
             h1_ind = h1_data["indicators"]
             h1_close = float(h1_data["ohlc"][-1].get("close", h1_data.get("current_price", 0)))
             h1_ema = h1_ind.get("ema_20")
@@ -160,11 +165,37 @@ async def analyze(req: AnalyzeRequest):
                     h1_bias = "BEARISH"
                 else:
                     h1_bias = "NEUTRAL"
+    elif norm_timeframe == "1h" and enriched_df is not None and not enriched_df.empty:
+        h4_df_for_v2 = resample_causal_htf(enriched_df, "4h")
+
+    # ── Dual-direction v2 (or fallback v1) LightGBM inference + S/R context ──
+    dual_pred = predict_dual_direction(
+        pair=pair,
+        timeframe=norm_timeframe,
+        df=enriched_df,
+        legacy_enriched_df=enriched_df,
+        htf_h1_df=h1_df_for_v2,
+        htf_h4_df=h4_df_for_v2,
+    )
+    ml_win_prob = float(dual_pred["ml_win_prob"])
+    sr_ctx = dual_pred.get("sr_context") or {}
+    model_key = dual_pred.get("model_key", "legacy_v1")
+    model_ready_for_live = bool(dual_pred.get("model_ready_for_live", False))
+    timeframe_unsupported = bool(dual_pred.get("timeframe_unsupported", False))
+    prob_buy_raw = dual_pred.get("prob_buy")
+    prob_sell_raw = dual_pred.get("prob_sell")
+
+    # Pre-evaluate directional S/R proximity warning for selected edge
+    provisional_dir = "BUY" if (
+        (prob_buy_raw is not None and prob_sell_raw is not None and prob_buy_raw > prob_sell_raw)
+        or (prob_buy_raw == prob_sell_raw and last_candle_close >= ema_20)
+    ) else "SELL"
+    sr_warning = evaluate_sr_warning(provisional_dir, sr_ctx, threshold_atr=0.5)
 
     data_source = data.get("data_source", "yfinance")
     live_spread = data.get("spread")
 
-    # ── Hybrid ML + Structural + MTF + Session + Spread signal evaluation ──
+    # ── Hybrid ML + Structural + MTF + Session + Spread + S/R signal evaluation ──
     sig_eval = generate_trade_signal(
         rsi=rsi,
         macd=macd,
@@ -179,7 +210,25 @@ async def analyze(req: AnalyzeRequest):
         data_source=data_source,
         vision_mode=req.vision_mode,
         visual_bias=req.visual_bias,
+        prob_buy=prob_buy_raw,
+        prob_sell=prob_sell_raw,
+        sr_warning=sr_warning,
+        model_key=model_key,
+        model_ready_for_live=model_ready_for_live,
     )
+
+    # Re-evaluate S/R warning strictly against final emitted direction if non-HOLD
+    if sig_eval["signal"] != "HOLD":
+        final_sr_warn = evaluate_sr_warning(sig_eval["signal"], sr_ctx, threshold_atr=0.5)
+        sig_eval["sr_warning"] = final_sr_warn
+        if final_sr_warn and req.vision_mode and sig_eval.get("setup_grade") == "HIGH CONVICTION":
+            sig_eval["setup_grade"] = "SCALP / CAUTION"
+            sig_eval["reasons"].insert(0, f"Caution — SCALP / CAUTION: {final_sr_warn}.")
+
+    if timeframe_unsupported:
+        sig_eval["reasons"].append(
+            f"Note: No promoted v2 model for {pair} {norm_timeframe} ({dual_pred.get('model_status')}) — using legacy_v1 fallback (cross-timeframe routing disabled)."
+        )
 
     signal = sig_eval["signal"]
     confidence = sig_eval["confidence"]
@@ -197,6 +246,32 @@ async def analyze(req: AnalyzeRequest):
         signal=signal,
         decimals=decimals,
     )
+
+    # ── Auto-log actionable mt5_live predictions to SQLite shadow tracker ──
+    try:
+        bar_open_raw = str(ohlc[-1].get("datetime") or "")
+        log_shadow_trade(
+            bar_open_utc=bar_open_raw,
+            pair=pair,
+            timeframe=norm_timeframe,
+            model_key=sig_eval.get("model_key", model_key),
+            signal=signal,
+            setup_grade=sig_eval.get("setup_grade"),
+            prob_buy=sig_eval.get("prob_buy"),
+            prob_sell=sig_eval.get("prob_sell"),
+            entry_price=entry_price,
+            stop_loss=stop_loss,
+            take_profit=take_profit,
+            atr=atr_val,
+            mt5_spread=live_spread,
+            ist_session=(sig_eval.get("ist_session") or {}).get("session"),
+            h1_bias=sig_eval.get("mtf_bias"),
+            sr_warning=sig_eval.get("sr_warning"),
+            data_source=data_source,
+            mode="vision" if req.vision_mode else "scanner",
+        )
+    except Exception:
+        pass
 
     return {
         "success": True,
@@ -230,7 +305,15 @@ async def analyze(req: AnalyzeRequest):
         "ist_session": sig_eval.get("ist_session"),
         "spread": live_spread,
         "spread_guard": sig_eval.get("spread_guard"),
-        "engine": "lightgbm_yfinance",
+        "model_key": sig_eval.get("model_key", model_key),
+        "model_ready_for_live": sig_eval.get("model_ready_for_live", model_ready_for_live),
+        "model_status": dual_pred.get("model_status"),
+        "timeframe_unsupported": timeframe_unsupported,
+        "prob_buy": sig_eval.get("prob_buy"),
+        "prob_sell": sig_eval.get("prob_sell"),
+        "sr_warning": sig_eval.get("sr_warning"),
+        "sr_context": sr_ctx,
+        "engine": f"lightgbm_{'v2' if model_key != 'legacy_v1' else 'v1'}_{data_source}",
         "timestamp": datetime.now(timezone.utc).isoformat(),
     }
 
@@ -251,50 +334,61 @@ async def predict_image(req: ImageRequest):
 
         img_bytes = base64.b64decode(b64)
 
-        # ── Pixel colour analysis ──────────────────────
+        # ── Cropped saturated candle pixel analysis (dark-mode safe) ──
         green_count = 0
         red_count = 0
         total_pixels = 0
+        green_share = 0.5
 
         try:
+            import numpy as np
             from PIL import Image
 
             img = Image.open(io.BytesIO(img_bytes)).convert("RGB")
             width, height = img.size
+            arr = np.asarray(img, dtype=np.int16)
 
-            step = max(1, min(width, height) // 100)
-            for x in range(0, width, step):
-                for y in range(0, height, step):
-                    r, g, b = img.getpixel((x, y))
-                    total_pixels += 1
-                    if g > r and g > b and g > 80:
-                        green_count += 1
-                    elif r > g and r > b and r > 80:
-                        red_count += 1
+            # Crop outer TradingView / MT5 UI chrome (10% L/R/T, 18% bottom volume & axis)
+            x0, x1 = int(width * 0.10), max(int(width * 0.10) + 1, int(width * 0.90))
+            y0, y1 = int(height * 0.10), max(int(height * 0.10) + 1, int(height * 0.82))
+            crop = arr[y0:y1, x0:x1]
+            r_ch = crop[:, :, 0]
+            g_ch = crop[:, :, 1]
+            b_ch = crop[:, :, 2]
+
+            green_count = int(((g_ch > r_ch + 15) & (g_ch > b_ch + 10) & (g_ch > 70)).sum())
+            red_count = int(((r_ch > g_ch + 15) & (r_ch > b_ch + 10) & (r_ch > 70)).sum())
+            total_pixels = int(crop.shape[0] * crop.shape[1])
         except ImportError:
             size = len(img_bytes)
             green_count = size % 100
             red_count = (size // 3) % 100
             total_pixels = green_count + red_count + 50
 
-        # ── Determine trend from pixel ratios ──────────
-        if total_pixels == 0:
-            total_pixels = 1
-        green_pct = (green_count / total_pixels) * 100
-        red_pct = (red_count / total_pixels) * 100
+        # ── Determine trend strictly from saturated candle pixel share ──
+        candle_px_total = green_count + red_count
+        green_pct = (green_count / max(1, total_pixels)) * 100.0
+        red_pct = (red_count / max(1, total_pixels)) * 100.0
 
-        if green_pct > red_pct + 5:
-            trend = "bullish"
-            signal = "BUY"
-            confidence = min(55 + (green_pct - red_pct), 85)
-        elif red_pct > green_pct + 5:
-            trend = "bearish"
-            signal = "SELL"
-            confidence = min(55 + (red_pct - green_pct), 85)
-        else:
+        if candle_px_total < 200:
             trend = "sideways"
             signal = "HOLD"
+            green_share = 0.5
             confidence = 40.0
+        else:
+            green_share = green_count / float(candle_px_total)
+            if green_share >= 0.58:
+                trend = "bullish"
+                signal = "BUY"
+                confidence = min(55.0 + (green_share - 0.5) * 60.0, 85.0)
+            elif green_share <= 0.42:
+                trend = "bearish"
+                signal = "SELL"
+                confidence = min(55.0 + (0.5 - green_share) * 60.0, 85.0)
+            else:
+                trend = "sideways"
+                signal = "HOLD"
+                confidence = 42.0
 
         pair_str = req.pair or "the pair"
         norm_tf = normalize_timeframe(req.timeframe or "1h") or "1h"
@@ -311,6 +405,9 @@ async def predict_image(req: ImageRequest):
         visual_metrics = {
             "green_pct": round(green_pct, 1),
             "red_pct": round(red_pct, 1),
+            "green_px": green_count,
+            "red_px": red_count,
+            "green_share": round(green_share, 3),
             "total_sampled": total_pixels,
             "trend": trend,
             "signal": signal,
@@ -336,11 +433,14 @@ async def predict_image(req: ImageRequest):
             "pixel_analysis": {
                 "green_pct": round(green_pct, 1),
                 "red_pct": round(red_pct, 1),
+                "green_px": green_count,
+                "red_px": red_count,
+                "green_share": round(green_share, 3),
                 "total_sampled": total_pixels,
             },
             "summary": (
                 f"{pair_str} chart shows {trend} bias with {confidence:.1f}% confidence "
-                f"based on candle colour analysis (green {green_pct:.1f}% vs red {red_pct:.1f}%)."
+                f"based on cropped candle pixels ({green_count} green vs {red_count} red, {green_share*100:.1f}% green share)."
             ),
             "engine": "pixel_analysis",
             "timestamp": datetime.now(timezone.utc).isoformat(),

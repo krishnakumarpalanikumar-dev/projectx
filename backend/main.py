@@ -7,6 +7,7 @@ No local AI models — pure API + rule-based indicator logic.
 
 import os
 import sys
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -24,12 +25,25 @@ from routes.predict import router as predict_router
 from routes.market import router as market_router
 from routes.health import router as health_router
 from routes.backtest import router as backtest_router
+from routes.shadow import router as shadow_router
+from shadow_poller import start_shadow_poller, stop_shadow_poller
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    start_shadow_poller()
+    try:
+        yield
+    finally:
+        stop_shadow_poller()
+
 
 # ── App ────────────────────────────────────────────────
 app = FastAPI(
     title="TradeVision AI",
     description="API-powered forex & crypto trading analysis platform using Twelve Data",
     version="2.0.0",
+    lifespan=lifespan,
 )
 
 app.add_middleware(
@@ -50,3 +64,4 @@ app.include_router(health_router, tags=["Health"])
 app.include_router(predict_router, prefix="/predict", tags=["Predictions"])
 app.include_router(market_router, prefix="/market", tags=["Market Data"])
 app.include_router(backtest_router, prefix="/backtest", tags=["Backtesting"])
+app.include_router(shadow_router, prefix="/shadow", tags=["Shadow Paper Trades"])

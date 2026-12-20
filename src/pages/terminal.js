@@ -235,6 +235,7 @@ export async function renderTerminal(container, opts = {}) {
                   <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
                     <span class="vision-verdict-badge buy" id="vision-verdict-dir">BUY</span>
                     <span class="status-pill win" id="vision-verdict-grade">HIGH CONVICTION</span>
+                    <span class="shadow-unproven-badge" id="vision-verdict-unproven" style="display:none;" title="Shadow research model only — use for confluence, position sizing, and journaling; NOT a verified live trading edge.">SHADOW MODE &mdash; UNPROVEN</span>
                     <span class="mono text-muted" style="font-size:11px;" id="vision-verdict-context">--</span>
                   </div>
                   <div style="display:flex;align-items:center;gap:8px;">
@@ -264,6 +265,12 @@ export async function renderTerminal(container, opts = {}) {
                     <div class="vision-verdict-sub" id="vision-verdict-lots-sub">--</div>
                   </div>
                 </div>
+                <div class="verdict-meta-strip" id="vision-verdict-meta-strip">
+                  <span class="status-pill" id="vision-verdict-spread">Spread: --</span>
+                  <span class="status-pill" id="vision-verdict-h1" style="display:none;">H1: --</span>
+                  <span class="status-pill info" id="vision-verdict-session" style="display:none;">Session: --</span>
+                  <span class="status-pill pending" id="vision-verdict-sr" style="display:none;">--</span>
+                </div>
                 <div style="font-size:11px;color:var(--text-secondary);line-height:1.45;" id="vision-verdict-note"></div>
               </div>
 
@@ -281,9 +288,11 @@ export async function renderTerminal(container, opts = {}) {
               <span class="signal-badge sig-hold" id="conf-signal-badge">HOLD</span>
               <span class="status-pill" id="conf-h1-pill" style="display:none;">H1 Bias: --</span>
               <span class="status-pill info" id="conf-session-pill" style="display:none;">IST Session: --</span>
+              <span class="status-pill pending" id="conf-sr-pill" style="display:none;">S/R Caution</span>
+              <span class="status-pill" id="conf-model-pill" style="display:none;">model: --</span>
               <div style="min-width:170px;">
-                <div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:3px;">
-                  <span class="text-secondary">LightGBM Win Prob</span>
+                <div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:3px;gap:8px;">
+                  <span class="text-secondary" id="conf-ml-label">LightGBM Win Prob</span>
                   <span class="mono" style="font-weight:700;" id="conf-ml-prob">--%</span>
                 </div>
                 <div class="prob-track">
@@ -857,6 +866,11 @@ export async function renderTerminal(container, opts = {}) {
     const ctxEl = document.getElementById('vision-verdict-context');
     const probEl = document.getElementById('vision-verdict-prob');
     const feedEl = document.getElementById('vision-verdict-feed');
+    const unprovenEl = document.getElementById('vision-verdict-unproven');
+    const spreadMetaEl = document.getElementById('vision-verdict-spread');
+    const h1MetaEl = document.getElementById('vision-verdict-h1');
+    const sessionMetaEl = document.getElementById('vision-verdict-session');
+    const srMetaEl = document.getElementById('vision-verdict-sr');
     const entryEl = document.getElementById('vision-verdict-entry');
     const entrySubEl = document.getElementById('vision-verdict-entry-sub');
     const slEl = document.getElementById('vision-verdict-sl');
@@ -893,11 +907,62 @@ export async function renderTerminal(container, opts = {}) {
     }
     if (ctxEl) ctxEl.textContent = `${meta.symbol} • ${activeTimeframe}`;
     const mlProb = latestAnalysis.ml_win_probability ?? sig?.ml_win_probability ?? sig?.confidence_pct ?? 0;
-    if (probEl) probEl.textContent = `ML ${Number(mlProb).toFixed(1)}%`;
+    const buyP = latestAnalysis.prob_buy;
+    const sellP = latestAnalysis.prob_sell;
+    const mk = latestAnalysis.model_key || 'legacy_v1';
+    if (probEl) {
+      probEl.textContent = (buyP != null && sellP != null && buyP !== sellP)
+        ? `B ${Number(buyP).toFixed(1)}% / S ${Number(sellP).toFixed(1)}% [${mk}]`
+        : `ML ${Number(mlProb).toFixed(1)}% [${mk}]`;
+    }
     if (feedEl) {
       const isMt5 = latestAnalysis.data_source === 'mt5_live';
       feedEl.className = `status-pill ${isMt5 ? 'win' : 'info'}`;
       feedEl.textContent = isMt5 ? 'MT5 Live' : 'yfinance';
+    }
+    if (unprovenEl) {
+      unprovenEl.style.display = latestAnalysis.model_ready_for_live ? 'none' : 'inline-flex';
+    }
+    if (spreadMetaEl) {
+      const spVal = latestAnalysis.spread ?? latestAnalysis.spread_guard?.spread;
+      const blocked = Boolean(latestAnalysis.spread_guard?.blocked);
+      if (spVal != null) {
+        const spDec = (activePair === 'XAUUSD' || activePair === 'USDJPY' || activePair === 'BTCUSDT') ? 2 : 5;
+        spreadMetaEl.className = `status-pill ${blocked ? 'loss' : 'win'}`;
+        spreadMetaEl.textContent = blocked ? `MT5 Spread ${Number(spVal).toFixed(spDec)} BLOCKED` : `MT5 Spread ${Number(spVal).toFixed(spDec)}`;
+      } else {
+        spreadMetaEl.className = 'status-pill';
+        spreadMetaEl.textContent = latestAnalysis.data_source === 'mt5_live' ? 'MT5 Spread --' : 'Spread N/A (yf)';
+      }
+    }
+    if (h1MetaEl) {
+      if (latestAnalysis.mtf_bias) {
+        const hb = String(latestAnalysis.mtf_bias).toUpperCase();
+        h1MetaEl.style.display = 'inline-flex';
+        h1MetaEl.className = `status-pill ${hb === 'BULLISH' ? 'win' : hb === 'BEARISH' ? 'loss' : 'pending'}`;
+        h1MetaEl.textContent = `H1 Bias: ${hb}`;
+      } else {
+        h1MetaEl.style.display = 'none';
+      }
+    }
+    if (sessionMetaEl) {
+      if (latestAnalysis.ist_session?.label) {
+        const sk = latestAnalysis.ist_session.session;
+        sessionMetaEl.style.display = 'inline-flex';
+        sessionMetaEl.className = `status-pill ${sk === 'LONDON_NY_OVERLAP' ? 'win' : sk === 'THIN_OVERNIGHT' ? 'pending' : 'info'}`;
+        sessionMetaEl.textContent = latestAnalysis.ist_session.label;
+      } else {
+        sessionMetaEl.style.display = 'none';
+      }
+    }
+    if (srMetaEl) {
+      if (latestAnalysis.sr_warning) {
+        srMetaEl.style.display = 'inline-flex';
+        srMetaEl.className = 'status-pill pending';
+        srMetaEl.textContent = latestAnalysis.sr_warning;
+      } else {
+        srMetaEl.style.display = 'none';
+      }
     }
 
     if (entryEl) entryEl.textContent = entry != null ? formatPrice(activePair, entry) : '--';
@@ -973,6 +1038,41 @@ export async function renderTerminal(container, opts = {}) {
     const ageEl = document.getElementById('conf-age');
     const h1Pill = document.getElementById('conf-h1-pill');
     const sessionPill = document.getElementById('conf-session-pill');
+    const srPill = document.getElementById('conf-sr-pill');
+    const modelPill = document.getElementById('conf-model-pill');
+    const mlLabelEl = document.getElementById('conf-ml-label');
+
+    if (srPill) {
+      if (analysis.sr_warning) {
+        srPill.style.display = 'inline-flex';
+        srPill.className = 'status-pill pending';
+        srPill.textContent = analysis.sr_warning;
+      } else {
+        srPill.style.display = 'none';
+      }
+    }
+
+    if (modelPill) {
+      const mk = analysis.model_key || 'legacy_v1';
+      modelPill.style.display = 'inline-flex';
+      if (analysis.model_ready_for_live) {
+        modelPill.className = 'status-pill win';
+        modelPill.textContent = mk;
+        modelPill.title = 'Validated live model';
+      } else {
+        modelPill.className = 'shadow-unproven-badge';
+        modelPill.textContent = `SHADOW MODE — UNPROVEN (${mk})`;
+        modelPill.title = 'Shadow research model only — use for confluence, position sizing, and journaling; NOT a verified live trading edge.';
+      }
+    }
+
+    if (mlLabelEl) {
+      if (analysis.prob_buy != null && analysis.prob_sell != null && analysis.prob_buy !== analysis.prob_sell) {
+        mlLabelEl.textContent = `BUY ${Number(analysis.prob_buy).toFixed(1)}% / SELL ${Number(analysis.prob_sell).toFixed(1)}%`;
+      } else {
+        mlLabelEl.textContent = 'LightGBM Win Prob';
+      }
+    }
 
     if (h1Pill) {
       if ((activeTimeframe === '5m' || activeTimeframe === '15m') && analysis.mtf_bias) {

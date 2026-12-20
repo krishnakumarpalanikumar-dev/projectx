@@ -364,8 +364,16 @@ def get_mt5_ohlc(
 
         df = pd.DataFrame(rates)
 
-        # Convert Unix epoch -> timezone-aware UTC datetime
-        df["datetime"] = pd.to_datetime(df["time"], unit="s", utc=True)
+        # Convert MT5 server epoch (EET/EEST wall-clock on MetaQuotes-Demo) -> true UTC
+        dt_naive = pd.to_datetime(df["time"], unit="s")
+        try:
+            localized = dt_naive.dt.tz_localize("Europe/Athens", ambiguous="NaT", nonexistent="shift_forward")
+            dt_utc = localized.dt.tz_convert("UTC")
+            if dt_utc.isna().any():
+                dt_utc = dt_utc.fillna((dt_naive - pd.Timedelta(hours=2)).dt.tz_localize("UTC"))
+            df["datetime"] = dt_utc
+        except Exception:
+            df["datetime"] = pd.to_datetime(df["time"], unit="s", utc=True)
 
         # Rename tick_volume -> volume
         if "tick_volume" in df.columns:

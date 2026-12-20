@@ -381,7 +381,7 @@ def get_current_price(pair: str) -> float | None:
 def get_ohlc_history(
     pair: str,
     interval: str = "1h",
-    outputsize: int = 500,
+    outputsize: Optional[int] = 500,
     period: Optional[str] = None,
 ) -> pd.DataFrame | None:
     """Fetch historical OHLCV candle data — tries MT5 first, then yfinance.
@@ -422,7 +422,10 @@ def get_ohlc_history(
     mt5_interval = _mt5_interval_map.get(norm_interval)
 
     if mt5_interval:
-        mt5_count = outputsize * 5 if norm_interval == "4h" else max(outputsize, 500)
+        if outputsize is None:
+            mt5_count = 100000 if norm_interval in ("1m", "5m", "15m") else 50000
+        else:
+            mt5_count = outputsize * 5 if norm_interval == "4h" else max(outputsize, 500)
         mt5_df = get_mt5_ohlc(pair_u, interval=mt5_interval, count=mt5_count)
         if mt5_df is not None and not mt5_df.empty:
             df = mt5_df.copy()
@@ -430,7 +433,7 @@ def get_ohlc_history(
             _OHLC_CACHE[cache_key] = (now_mono + mt5_ttl, df.copy())
             _last_source[pair_u] = "mt5_live"
             logger.info(f"MT5 OHLC {pair_u} {norm_interval}: {len(df)} bars")
-            if outputsize and len(df) > outputsize:
+            if outputsize is not None and len(df) > outputsize:
                 return df.tail(outputsize).reset_index(drop=True)
             return df
 
@@ -472,7 +475,7 @@ def get_ohlc_history(
             f"yfinance OHLC {pair_u} ({ticker_sym}): {len(df)} bars, interval={norm_interval}, period={effective_period}"
         )
 
-        if outputsize and len(df) > outputsize:
+        if outputsize is not None and len(df) > outputsize:
             return df.tail(outputsize).reset_index(drop=True)
         return df
 
@@ -550,7 +553,8 @@ def get_full_analysis_data(
         return None
 
     try:
-        ohlc_df = get_ohlc_history(pair_upper, interval=norm_interval, outputsize=250)
+        fetch_bars = 600 if norm_interval in ("5m", "15m") else 250
+        ohlc_df = get_ohlc_history(pair_upper, interval=norm_interval, outputsize=fetch_bars)
         if ohlc_df is None or ohlc_df.empty:
             logger.error(f"OHLC history unavailable via yfinance for {pair_upper}")
             return None

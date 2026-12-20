@@ -173,6 +173,7 @@ export async function renderScanner(container, opts = {}) {
                 <span class="status-pill">${asset.category.toUpperCase()}</span>
                 ${mtfBias ? `<span class="status-pill ${mtfPillCls}">H1 ${escapeHtml(mtfBias)}</span>` : ''}
                 <span class="status-pill ${spreadBlocked ? 'loss' : r.data_source === 'mt5_live' ? 'win' : ''}">${escapeHtml(spreadLabel)}</span>
+                ${r.model_ready_for_live ? '' : `<span class="shadow-unproven-badge" title="Shadow research model only — use for confluence, position sizing, and journaling; NOT a verified live trading edge.">SHADOW MODE &mdash; UNPROVEN</span>`}
               </div>
               <div style="font-size:11px;color:var(--text-muted);margin-top:2px;">
                 ${escapeHtml(asset.name)} &bull; ${escapeHtml(r.timeframe || activeTimeframe)} &bull; ${formatDataAge(r.data_age_seconds)}

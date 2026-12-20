@@ -113,11 +113,17 @@ def generate_trade_signal(
     apply_session_filter: bool = True,
     vision_mode: bool = False,
     visual_bias: Optional[str] = None,
+    prob_buy: Optional[float] = None,
+    prob_sell: Optional[float] = None,
+    sr_warning: Optional[str] = None,
+    model_key: str = "legacy_v1",
+    model_ready_for_live: bool = False,
 ) -> Dict[str, Any]:
     """
     Evaluate trading signal combining structural trend/momentum conditions
-    with LightGBM win probability, IST session threshold gating, MTF H1 trend
-    alignment (for 5m/15m), live MT5 spread guards, and optional decisive
+    with calibrated dual-direction v2 (or fallback v1) LightGBM probabilities,
+    IST session threshold gating, MTF H1 trend alignment (for 5m/15m),
+    live MT5 spread guards, S/R proximity warnings, and optional decisive
     Screenshot Vision execution mode.
     """
     session_info = classify_ist_session(now_utc)
@@ -125,6 +131,11 @@ def generate_trade_signal(
     spread_result = check_spread_guard(pair, spread, data_source)
     bias_u = h1_bias.upper() if isinstance(h1_bias, str) and h1_bias.strip() else None
     norm_tf = (timeframe or "").lower().strip()
+    is_dual_v2 = (
+        model_key != "legacy_v1"
+        and prob_buy is not None
+        and prob_sell is not None
+    )
 
     if vision_mode:
         return _generate_vision_trade_signal(
@@ -141,6 +152,13 @@ def generate_trade_signal(
             min_prob_pct=min_prob_pct,
             spread_result=spread_result,
             visual_bias=visual_bias,
+            data_source=data_source,
+            prob_buy=prob_buy,
+            prob_sell=prob_sell,
+            sr_warning=sr_warning,
+            model_key=model_key,
+            model_ready_for_live=model_ready_for_live,
+            is_dual_v2=is_dual_v2,
         )
 
     signal = "HOLD"
@@ -150,7 +168,43 @@ def generate_trade_signal(
     trend_strength = "weak"
     reasons: List[str] = []
 
-    if ml_win_prob is not None:
+    if is_dual_v2:
+        pb_pct = round(float(prob_buy) * 100.0, 1)
+        ps_pct = round(float(prob_sell) * 100.0, 1)
+        if pb_pct >= ps_pct:
+            cand_dir = "BUY"
+            prob_pct = pb_pct
+        else:
+            cand_dir = "SELL"
+            prob_pct = ps_pct
+        if prob_pct >= 48.0:
+            signal = f"STRONG {cand_dir}"
+            confidence = "high"
+            confidence_pct = prob_pct
+            trend = "bullish" if cand_dir == "BUY" else "bearish"
+            trend_strength = "strong"
+            reasons = [
+                f"v2 calibrated model ({model_key}): {cand_dir} {prob_pct:.1f}% vs {'SELL' if cand_dir == 'BUY' else 'BUY'} {ps_pct if cand_dir == 'BUY' else pb_pct:.1f}% (>= 48% high-conviction threshold)",
+            ]
+        elif prob_pct >= min_prob_pct:
+            signal = cand_dir
+            confidence = "medium"
+            confidence_pct = prob_pct
+            trend = "bullish" if cand_dir == "BUY" else "bearish"
+            trend_strength = "moderate"
+            reasons = [
+                f"v2 calibrated model ({model_key}): {cand_dir} {prob_pct:.1f}% vs {'SELL' if cand_dir == 'BUY' else 'BUY'} {ps_pct if cand_dir == 'BUY' else pb_pct:.1f}% (>= {min_prob_pct:.1f}% session floor)",
+            ]
+        else:
+            signal = "HOLD"
+            confidence = "low"
+            confidence_pct = prob_pct
+            trend = "sideways"
+            trend_strength = "weak"
+            reasons = [
+                f"v2 calibrated model ({model_key}): BUY {pb_pct:.1f}% vs SELL {ps_pct:.1f}% — best edge ({prob_pct:.1f}%) below {session_info['label']} minimum ({min_prob_pct:.1f}%).",
+            ]
+    elif ml_win_prob is not None:
         prob_pct = round(float(ml_win_prob) * 100.0, 1)
         bullish_structure = close > ema_20 and macd > macd_signal and rsi < 70
         bearish_structure = close < ema_20 and macd < macd_signal and rsi > 30
@@ -317,6 +371,13 @@ def generate_trade_signal(
             f"Spread guard active: live MT5 spread ({spread_result['spread']}) exceeds max ({spread_result['max_spread']}).",
         )
 
+    # ── S/R Proximity Warning (informational + downgrade conviction on strict signals) ──
+    if sr_warning and signal != "HOLD":
+        reasons.insert(0, f"S/R proximity warning: {sr_warning}.")
+        if confidence == "high":
+            confidence = "medium"
+            trend_strength = "moderate"
+
     return {
         "signal": signal,
         "confidence": confidence,
@@ -328,6 +389,11 @@ def generate_trade_signal(
         "mtf_bias": bias_u,
         "ist_session": session_info,
         "spread_guard": spread_result,
+        "model_key": model_key,
+        "model_ready_for_live": bool(model_ready_for_live),
+        "prob_buy": round(float(prob_buy) * 100.0, 1) if prob_buy is not None else None,
+        "prob_sell": round(float(prob_sell) * 100.0, 1) if prob_sell is not None else None,
+        "sr_warning": sr_warning,
     }
 
 
@@ -346,36 +412,58 @@ def _generate_vision_trade_signal(
     min_prob_pct: float,
     spread_result: Dict[str, Any],
     visual_bias: Optional[str],
+    data_source: str = "yfinance",
+    prob_buy: Optional[float] = None,
+    prob_sell: Optional[float] = None,
+    sr_warning: Optional[str] = None,
+    model_key: str = "legacy_v1",
+    model_ready_for_live: bool = False,
+    is_dual_v2: bool = False,
 ) -> Dict[str, Any]:
     """Decisive BUY/SELL evaluation for Screenshot Vision without HOLD masking."""
-    prob_pct = round(float(ml_win_prob) * 100.0, 1) if ml_win_prob is not None else 40.0
-
-    # Compare directional BUY vs SELL edge anchored on LightGBM probability
-    prob_buy = prob_pct
-    prob_sell = prob_pct
-
-    if close > ema_20:
-        prob_buy += 2.5
-    elif close < ema_20:
-        prob_sell += 2.5
-
-    if macd > macd_signal:
-        prob_buy += 2.5
-    elif macd < macd_signal:
-        prob_sell += 2.5
-
     vb_u = visual_bias.strip().upper() if isinstance(visual_bias, str) and visual_bias.strip() else None
-    if vb_u in ("BULLISH", "BUY", "STRONG BUY"):
-        prob_buy += 2.5
-    elif vb_u in ("BEARISH", "SELL", "STRONG SELL"):
-        prob_sell += 2.5
 
-    if prob_buy > prob_sell:
-        signal = "BUY"
-    elif prob_sell > prob_buy:
-        signal = "SELL"
+    if is_dual_v2:
+        pb_pct = round(float(prob_buy) * 100.0, 1)
+        ps_pct = round(float(prob_sell) * 100.0, 1)
+        if pb_pct > ps_pct:
+            signal = "BUY"
+            prob_pct = pb_pct
+        elif ps_pct > pb_pct:
+            signal = "SELL"
+            prob_pct = ps_pct
+        else:
+            signal = "BUY" if close >= ema_20 else "SELL"
+            prob_pct = pb_pct
     else:
-        signal = "BUY" if close >= ema_20 else "SELL"
+        base_pct = round(float(ml_win_prob) * 100.0, 1) if ml_win_prob is not None else 40.0
+        pb_pct = base_pct
+        ps_pct = base_pct
+
+        if close > ema_20:
+            pb_pct += 2.5
+        elif close < ema_20:
+            ps_pct += 2.5
+
+        if macd > macd_signal:
+            pb_pct += 2.5
+        elif macd < macd_signal:
+            ps_pct += 2.5
+
+        # Do NOT apply RGB pixel nudge in live MT5 mode — visual_bias is informational only
+        if data_source != "mt5_live":
+            if vb_u in ("BULLISH", "BUY", "STRONG BUY"):
+                pb_pct += 2.5
+            elif vb_u in ("BEARISH", "SELL", "STRONG SELL"):
+                ps_pct += 2.5
+
+        if pb_pct > ps_pct:
+            signal = "BUY"
+        elif ps_pct > pb_pct:
+            signal = "SELL"
+        else:
+            signal = "BUY" if close >= ema_20 else "SELL"
+        prob_pct = base_pct
 
     is_buy = signal == "BUY"
     trend = "bullish" if is_buy else "bearish"
@@ -391,7 +479,7 @@ def _generate_vision_trade_signal(
 
     if prob_pct < min_prob_pct:
         caution_triggers.append(
-            f"LightGBM win probability ({prob_pct:.1f}%) is below {session_info['label']} minimum ({min_prob_pct:.1f}%)"
+            f"Model probability ({prob_pct:.1f}%) is below {session_info['label']} minimum ({min_prob_pct:.1f}%)"
         )
 
     if spread_result["blocked"]:
@@ -399,9 +487,12 @@ def _generate_vision_trade_signal(
             f"live MT5 spread ({spread_result['spread']}) exceeds max ({spread_result['max_spread']})"
         )
 
+    if sr_warning:
+        caution_triggers.insert(0, sr_warning)
+
     if caution_triggers:
         setup_grade = "SCALP / CAUTION"
-        confidence = "medium" if prob_pct >= min_prob_pct and not spread_result["blocked"] else "low"
+        confidence = "medium" if prob_pct >= min_prob_pct and not spread_result["blocked"] and not sr_warning else "low"
         trend_strength = "moderate"
     else:
         setup_grade = "HIGH CONVICTION"
@@ -410,17 +501,23 @@ def _generate_vision_trade_signal(
 
     reasons: List[str] = []
     if caution_triggers:
-        reasons.append(
-            f"Caution — {setup_grade}: {'; '.join(caution_triggers)}."
-        )
+        reasons.append(f"Caution — {setup_grade}: {'; '.join(caution_triggers)}.")
     else:
         reasons.append(
             f"{setup_grade}: {timeframe} {signal} aligns with H1 confluence and {session_info['label']} probability floor ({min_prob_pct:.1f}%)."
         )
 
-    reasons.append(
-        f"Screenshot Vision directional edge: BUY {prob_buy:.1f}% vs SELL {prob_sell:.1f}% (LightGBM base {prob_pct:.1f}%{f', visual bias {vb_u}' if vb_u else ''})."
-    )
+    if is_dual_v2:
+        reasons.append(
+            f"v2 dual-direction score ({model_key}): BUY {pb_pct:.1f}% vs SELL {ps_pct:.1f}%"
+            + (f" (screenshot pixel bias: {vb_u}, informational only)" if vb_u else ".")
+        )
+    else:
+        reasons.append(
+            f"Fallback ({model_key}) directional edge: BUY {pb_pct:.1f}% vs SELL {ps_pct:.1f}% (base {prob_pct:.1f}%"
+            + (f", visual bias: {vb_u}{' [informational]' if data_source == 'mt5_live' else ''}" if vb_u else "")
+            + ")."
+        )
     reasons.append(
         f"Candle close ({close:.5f}) is {'above' if close >= ema_20 else 'below'} EMA-20 ({ema_20:.5f}); MACD ({macd:.5f}) vs signal ({macd_signal:.5f}); RSI {rsi:.1f}."
     )
@@ -436,6 +533,11 @@ def _generate_vision_trade_signal(
         "mtf_bias": bias_u,
         "ist_session": session_info,
         "spread_guard": spread_result,
+        "model_key": model_key,
+        "model_ready_for_live": bool(model_ready_for_live),
+        "prob_buy": round(float(pb_pct), 1),
+        "prob_sell": round(float(ps_pct), 1),
+        "sr_warning": sr_warning,
     }
 
 

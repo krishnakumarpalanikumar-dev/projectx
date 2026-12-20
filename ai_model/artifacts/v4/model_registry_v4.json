@@ -1,0 +1,3562 @@
+{
+  "version": "v4",
+  "created_at_utc": "2026-12-20T16:59:34.563101+00:00",
+  "horizon_bars": 24,
+  "candidate_shadow_count": 3,
+  "candidates": [
+    {
+      "asset_group": "fx_majors_m15",
+      "trigger": "ASIAN_RANGE_BO",
+      "rr": "RR_1_2.0",
+      "variant": "RAW",
+      "n": 298,
+      "wr": 35.91,
+      "avg_r": 0.1445,
+      "pf": 1.24
+    },
+    {
+      "asset_group": "fx_majors_m15",
+      "trigger": "ASIAN_RANGE_BO",
+      "rr": "RR_1_2.0",
+      "variant": "META",
+      "n": 154,
+      "wr": 37.01,
+      "avg_r": 0.149,
+      "pf": 1.247
+    },
+    {
+      "asset_group": "xauusd_m15",
+      "trigger": "H1_EMA_PULLBACK",
+      "rr": "RR_1_2.0",
+      "variant": "META",
+      "n": 96,
+      "wr": 32.29,
+      "avg_r": 0.1422,
+      "pf": 1.254
+    }
+  ],
+  "groups": {
+    "fx_majors_m15": {
+      "H1_EMA_PULLBACK": {
+        "total_events": 5678,
+        "rr_configs": {
+          "RR_1_1.5": {
+            "raw": {
+              "Tier_A_MT5": {
+                "n": 575,
+                "wins": 172,
+                "losses": 337,
+                "timeouts": 66,
+                "win_rate": 29.91,
+                "wilson_ci_95": [
+                  26.31,
+                  33.78
+                ],
+                "p_value_vs_333": 0.96373,
+                "avg_r": -0.1163,
+                "total_r": -66.88,
+                "profit_factor": 0.806,
+                "max_dd_r": 69.84,
+                "max_concurrent": 4,
+                "buy": {
+                  "n": 285,
+                  "wins": 82,
+                  "wr": 28.77,
+                  "avg_r": -0.1377,
+                  "pct_of_trades": 49.6
+                },
+                "sell": {
+                  "n": 290,
+                  "wins": 90,
+                  "wr": 31.03,
+                  "avg_r": -0.0954,
+                  "pct_of_trades": 50.4
+                },
+                "p_value_vs_be": 1.0,
+                "breakeven_wr_pct": 40.0
+              },
+              "Tier_B_Retail": {
+                "n": 575,
+                "wins": 150,
+                "losses": 361,
+                "timeouts": 64,
+                "win_rate": 26.09,
+                "wilson_ci_95": [
+                  22.66,
+                  29.83
+                ],
+                "p_value_vs_333": 0.99993,
+                "avg_r": -0.208,
+                "total_r": -119.58,
+                "profit_factor": 0.674,
+                "max_dd_r": 122.39,
+                "max_concurrent": 4,
+                "buy": {
+                  "n": 284,
+                  "wins": 71,
+                  "wr": 25.0,
+                  "avg_r": -0.2329,
+                  "pct_of_trades": 49.4
+                },
+                "sell": {
+                  "n": 291,
+                  "wins": 79,
+                  "wr": 27.15,
+                  "avg_r": -0.1836,
+                  "pct_of_trades": 50.6
+                },
+                "p_value_vs_be": 1.0,
+                "breakeven_wr_pct": 40.0
+              },
+              "Tier_C_News": {
+                "n": 590,
+                "wins": 140,
+                "losses": 387,
+                "timeouts": 63,
+                "win_rate": 23.73,
+                "wilson_ci_95": [
+                  20.47,
+                  27.32
+                ],
+                "p_value_vs_333": 1.0,
+                "avg_r": -0.2763,
+                "total_r": -162.99,
+                "profit_factor": 0.586,
+                "max_dd_r": 165.33,
+                "max_concurrent": 4,
+                "buy": {
+                  "n": 293,
+                  "wins": 65,
+                  "wr": 22.18,
+                  "avg_r": -0.3174,
+                  "pct_of_trades": 49.7
+                },
+                "sell": {
+                  "n": 297,
+                  "wins": 75,
+                  "wr": 25.25,
+                  "avg_r": -0.2357,
+                  "pct_of_trades": 50.3
+                },
+                "p_value_vs_be": 1.0,
+                "breakeven_wr_pct": 40.0
+              },
+              "Tier_B_OVERLAP_ONLY": {
+                "n": 260,
+                "wins": 50,
+                "losses": 154,
+                "timeouts": 56,
+                "win_rate": 19.23,
+                "wilson_ci_95": [
+                  14.9,
+                  24.46
+                ],
+                "p_value_vs_333": 1.0,
+                "avg_r": -0.2469,
+                "total_r": -64.19,
+                "profit_factor": 0.595,
+                "max_dd_r": 66.5,
+                "max_concurrent": 4,
+                "buy": {
+                  "n": 137,
+                  "wins": 21,
+                  "wr": 15.33,
+                  "avg_r": -0.3589,
+                  "pct_of_trades": 52.7
+                },
+                "sell": {
+                  "n": 123,
+                  "wins": 29,
+                  "wr": 23.58,
+                  "avg_r": -0.1221,
+                  "pct_of_trades": 47.3
+                },
+                "p_value_vs_be": 1.0,
+                "breakeven_wr_pct": 40.0
+              }
+            },
+            "raw_status": "REJECTED",
+            "raw_reasons": [
+              "Tier B E[R]=-0.2080 <= 0",
+              "Tier B PF=0.674 < 1.15"
+            ],
+            "meta": {
+              "ran": true,
+              "dev_events": 4703,
+              "oof_median_cutoff": 0.29177,
+              "hold_prob_std": 0.00749,
+              "Tier_B_Retail": {
+                "n": 216,
+                "wins": 62,
+                "losses": 139,
+                "timeouts": 15,
+                "win_rate": 28.7,
+                "wilson_ci_95": [
+                  23.08,
+                  35.07
+                ],
+                "p_value_vs_333": 0.93665,
+                "avg_r": -0.1809,
+                "total_r": -39.07,
+                "profit_factor": 0.72,
+                "max_dd_r": 40.52,
+                "max_concurrent": 4,
+                "buy": {
+                  "n": 102,
+                  "wins": 29,
+                  "wr": 28.43,
+                  "avg_r": -0.2118,
+                  "pct_of_trades": 47.2
+                },
+                "sell": {
+                  "n": 114,
+                  "wins": 33,
+                  "wr": 28.95,
+                  "avg_r": -0.1532,
+                  "pct_of_trades": 52.8
+                },
+                "p_value_vs_be": 0.99979,
+                "breakeven_wr_pct": 40.0
+              },
+              "Tier_C_News": {
+                "n": 219,
+                "wins": 57,
+                "losses": 148,
+                "timeouts": 14,
+                "win_rate": 26.03,
+                "wilson_ci_95": [
+                  20.66,
+                  32.22
+                ],
+                "p_value_vs_333": 0.99199,
+                "avg_r": -0.2559,
+                "total_r": -56.04,
+                "profit_factor": 0.623,
+                "max_dd_r": 57.04,
+                "max_concurrent": 4,
+                "buy": {
+                  "n": 104,
+                  "wins": 26,
+                  "wr": 25.0,
+                  "avg_r": -0.3169,
+                  "pct_of_trades": 47.5
+                },
+                "sell": {
+                  "n": 115,
+                  "wins": 31,
+                  "wr": 26.96,
+                  "avg_r": -0.2007,
+                  "pct_of_trades": 52.5
+                },
+                "p_value_vs_be": 0.99999,
+                "breakeven_wr_pct": 40.0
+              },
+              "status": "REJECTED",
+              "reasons": [
+                "Tier B E[R]=-0.1809 <= 0",
+                "Tier B PF=0.720 < 1.15"
+              ]
+            }
+          },
+          "RR_1_2.0": {
+            "raw": {
+              "Tier_A_MT5": {
+                "n": 551,
+                "wins": 111,
+                "losses": 353,
+                "timeouts": 87,
+                "win_rate": 20.15,
+                "wilson_ci_95": [
+                  17.01,
+                  23.7
+                ],
+                "p_value_vs_333": 1.0,
+                "avg_r": -0.1789,
+                "total_r": -98.57,
+                "profit_factor": 0.726,
+                "max_dd_r": 105.03,
+                "max_concurrent": 4,
+                "buy": {
+                  "n": 273,
+                  "wins": 51,
+                  "wr": 18.68,
+                  "avg_r": -0.2264,
+                  "pct_of_trades": 49.5
+                },
+                "sell": {
+                  "n": 278,
+                  "wins": 60,
+                  "wr": 21.58,
+                  "avg_r": -0.1322,
+                  "pct_of_trades": 50.5
+                },
+                "p_value_vs_be": 1.0,
+                "breakeven_wr_pct": 33.33
+              },
+              "Tier_B_Retail": {
+                "n": 558,
+                "wins": 107,
+                "losses": 371,
+                "timeouts": 80,
+                "win_rate": 19.18,
+                "wilson_ci_95": [
+                  16.12,
+                  22.65
+                ],
+                "p_value_vs_333": 1.0,
+                "avg_r": -0.2288,
+                "total_r": -127.65,
+                "profit_factor": 0.662,
+                "max_dd_r": 133.96,
+                "max_concurrent": 4,
+                "buy": {
+                  "n": 276,
+                  "wins": 48,
+                  "wr": 17.39,
+                  "avg_r": -0.2815,
+                  "pct_of_trades": 49.5
+                },
+                "sell": {
+                  "n": 282,
+                  "wins": 59,
+                  "wr": 20.92,
+                  "avg_r": -0.1771,
+                  "pct_of_trades": 50.5
+                },
+                "p_value_vs_be": 1.0,
+                "breakeven_wr_pct": 33.33
+              },
+              "Tier_C_News": {
+                "n": 572,
+                "wins": 99,
+                "losses": 394,
+                "timeouts": 79,
+                "win_rate": 17.31,
+                "wilson_ci_95": [
+                  14.43,
+                  20.62
+                ],
+                "p_value_vs_333": 1.0,
+                "avg_r": -0.2986,
+                "total_r": -170.8,
+                "profit_factor": 0.575,
+                "max_dd_r": 176.64,
+                "max_concurrent": 4,
+                "buy": {
+                  "n": 285,
+                  "wins": 44,
+                  "wr": 15.44,
+                  "avg_r": -0.3548,
+                  "pct_of_trades": 49.8
+                },
+                "sell": {
+                  "n": 287,
+                  "wins": 55,
+                  "wr": 19.16,
+                  "avg_r": -0.2428,
+                  "pct_of_trades": 50.2
+                },
+                "p_value_vs_be": 1.0,
+                "breakeven_wr_pct": 33.33
+              },
+              "Tier_B_OVERLAP_ONLY": {
+                "n": 255,
+                "wins": 34,
+                "losses": 157,
+                "timeouts": 64,
+                "win_rate": 13.33,
+                "wilson_ci_95": [
+                  9.7,
+                  18.05
+                ],
+                "p_value_vs_333": 1.0,
+                "avg_r": -0.2598,
+                "total_r": -66.25,
+                "profit_factor": 0.59,
+                "max_dd_r": 71.57,
+                "max_concurrent": 4,
+                "buy": {
+                  "n": 134,
+                  "wins": 11,
+                  "wr": 8.21,
+                  "avg_r": -0.4262,
+                  "pct_of_trades": 52.5
+                },
+                "sell": {
+                  "n": 121,
+                  "wins": 23,
+                  "wr": 19.01,
+                  "avg_r": -0.0755,
+                  "pct_of_trades": 47.5
+                },
+                "p_value_vs_be": 1.0,
+                "breakeven_wr_pct": 33.33
+              }
+            },
+            "raw_status": "REJECTED",
+            "raw_reasons": [
+              "Tier B E[R]=-0.2288 <= 0",
+              "Tier B PF=0.662 < 1.15"
+            ],
+            "meta": {
+              "ran": true,
+              "dev_events": 4703,
+              "oof_median_cutoff": 0.21468,
+              "hold_prob_std": 0.01833,
+              "Tier_B_Retail": {
+                "n": 290,
+                "wins": 59,
+                "losses": 209,
+                "timeouts": 22,
+                "win_rate": 20.34,
+                "wilson_ci_95": [
+                  16.11,
+                  25.35
+                ],
+                "p_value_vs_333": 1.0,
+                "avg_r": -0.284,
+                "total_r": -82.35,
+                "profit_factor": 0.608,
+                "max_dd_r": 86.35,
+                "max_concurrent": 4,
+                "buy": {
+                  "n": 156,
+                  "wins": 28,
+                  "wr": 17.95,
+                  "avg_r": -0.3612,
+                  "pct_of_trades": 53.8
+                },
+                "sell": {
+                  "n": 134,
+                  "wins": 31,
+                  "wr": 23.13,
+                  "avg_r": -0.1941,
+                  "pct_of_trades": 46.2
+                },
+                "p_value_vs_be": 1.0,
+                "breakeven_wr_pct": 33.33
+              },
+              "Tier_C_News": {
+                "n": 298,
+                "wins": 56,
+                "losses": 220,
+                "timeouts": 22,
+                "win_rate": 18.79,
+                "wilson_ci_95": [
+                  14.76,
+                  23.61
+                ],
+                "p_value_vs_333": 1.0,
+                "avg_r": -0.3387,
+                "total_r": -100.93,
+                "profit_factor": 0.545,
+                "max_dd_r": 102.93,
+                "max_concurrent": 4,
+                "buy": {
+                  "n": 162,
+                  "wins": 25,
+                  "wr": 15.43,
+                  "avg_r": -0.4464,
+                  "pct_of_trades": 54.4
+                },
+                "sell": {
+                  "n": 136,
+                  "wins": 31,
+                  "wr": 22.79,
+                  "avg_r": -0.2104,
+                  "pct_of_trades": 45.6
+                },
+                "p_value_vs_be": 1.0,
+                "breakeven_wr_pct": 33.33
+              },
+              "status": "REJECTED",
+              "reasons": [
+                "Tier B E[R]=-0.2840 <= 0",
+                "Tier B PF=0.608 < 1.15"
+              ]
+            }
+          }
+        }
+      },
+      "SWEEP_RECLAIM_H1": {
+        "total_events": 3191,
+        "rr_configs": {
+          "RR_1_1.5": {
+            "raw": {
+              "Tier_A_MT5": {
+                "n": 335,
+                "wins": 117,
+                "losses": 188,
+                "timeouts": 30,
+                "win_rate": 34.93,
+                "wilson_ci_95": [
+                  30.02,
+                  40.18
+                ],
+                "p_value_vs_333": 0.2862,
+                "avg_r": -0.0122,
+                "total_r": -4.1,
+                "profit_factor": 0.978,
+                "max_dd_r": 27.66,
+                "max_concurrent": 4,
+                "buy": {
+                  "n": 150,
+                  "wins": 44,
+                  "wr": 29.33,
+                  "avg_r": -0.1475,
+                  "pct_of_trades": 44.8
+                },
+                "sell": {
+                  "n": 185,
+                  "wins": 73,
+                  "wr": 39.46,
+                  "avg_r": 0.0974,
+                  "pct_of_trades": 55.2
+                },
+                "p_value_vs_be": 0.97522,
+                "breakeven_wr_pct": 40.0
+              },
+              "Tier_B_Retail": {
+                "n": 340,
+                "wins": 110,
+                "losses": 197,
+                "timeouts": 33,
+                "win_rate": 32.35,
+                "wilson_ci_95": [
+                  27.6,
+                  37.5
+                ],
+                "p_value_vs_333": 0.66849,
+                "avg_r": -0.0681,
+                "total_r": -23.14,
+                "profit_factor": 0.884,
+                "max_dd_r": 37.91,
+                "max_concurrent": 4,
+                "buy": {
+                  "n": 152,
+                  "wins": 44,
+                  "wr": 28.95,
+                  "avg_r": -0.1755,
+                  "pct_of_trades": 44.7
+                },
+                "sell": {
+                  "n": 188,
+                  "wins": 66,
+                  "wr": 35.11,
+                  "avg_r": 0.0188,
+                  "pct_of_trades": 55.3
+                },
+                "p_value_vs_be": 0.9985,
+                "breakeven_wr_pct": 40.0
+              },
+              "Tier_C_News": {
+                "n": 344,
+                "wins": 101,
+                "losses": 210,
+                "timeouts": 33,
+                "win_rate": 29.36,
+                "wilson_ci_95": [
+                  24.8,
+                  34.38
+                ],
+                "p_value_vs_333": 0.94863,
+                "avg_r": -0.1452,
+                "total_r": -49.95,
+                "profit_factor": 0.766,
+                "max_dd_r": 54.56,
+                "max_concurrent": 4,
+                "buy": {
+                  "n": 155,
+                  "wins": 39,
+                  "wr": 25.16,
+                  "avg_r": -0.2553,
+                  "pct_of_trades": 45.1
+                },
+                "sell": {
+                  "n": 189,
+                  "wins": 62,
+                  "wr": 32.8,
+                  "avg_r": -0.0549,
+                  "pct_of_trades": 54.9
+                },
+                "p_value_vs_be": 0.99998,
+                "breakeven_wr_pct": 40.0
+              },
+              "Tier_B_OVERLAP_ONLY": {
+                "n": 153,
+                "wins": 34,
+                "losses": 92,
+                "timeouts": 27,
+                "win_rate": 22.22,
+                "wilson_ci_95": [
+                  16.36,
+                  29.44
+                ],
+                "p_value_vs_333": 0.99903,
+                "avg_r": -0.2217,
+                "total_r": -33.92,
+                "profit_factor": 0.639,
+                "max_dd_r": 37.42,
+                "max_concurrent": 4,
+                "buy": {
+                  "n": 83,
+                  "wins": 16,
+                  "wr": 19.28,
+                  "avg_r": -0.3419,
+                  "pct_of_trades": 54.2
+                },
+                "sell": {
+                  "n": 70,
+                  "wins": 18,
+                  "wr": 25.71,
+                  "avg_r": -0.0791,
+                  "pct_of_trades": 45.8
+                },
+                "p_value_vs_be": 1.0,
+                "breakeven_wr_pct": 40.0
+              }
+            },
+            "raw_status": "REJECTED",
+            "raw_reasons": [
+              "Tier B E[R]=-0.0681 <= 0",
+              "Tier B PF=0.884 < 1.15"
+            ],
+            "meta": {
+              "ran": true,
+              "dev_events": 2676,
+              "oof_median_cutoff": 0.30754,
+              "hold_prob_std": 0.00342,
+              "Tier_B_Retail": {
+                "n": 216,
+                "wins": 76,
+                "losses": 124,
+                "timeouts": 16,
+                "win_rate": 35.19,
+                "wilson_ci_95": [
+                  29.13,
+                  41.76
+                ],
+                "p_value_vs_333": 0.30467,
+                "avg_r": -0.0308,
+                "total_r": -6.65,
+                "profit_factor": 0.947,
+                "max_dd_r": 13.55,
+                "max_concurrent": 4,
+                "buy": {
+                  "n": 103,
+                  "wins": 35,
+                  "wr": 33.98,
+                  "avg_r": -0.1073,
+                  "pct_of_trades": 47.7
+                },
+                "sell": {
+                  "n": 113,
+                  "wins": 41,
+                  "wr": 36.28,
+                  "avg_r": 0.0389,
+                  "pct_of_trades": 52.3
+                },
+                "p_value_vs_be": 0.93585,
+                "breakeven_wr_pct": 40.0
+              },
+              "Tier_C_News": {
+                "n": 219,
+                "wins": 70,
+                "losses": 133,
+                "timeouts": 16,
+                "win_rate": 31.96,
+                "wilson_ci_95": [
+                  26.14,
+                  38.41
+                ],
+                "p_value_vs_333": 0.6899,
+                "avg_r": -0.1184,
+                "total_r": -25.92,
+                "profit_factor": 0.808,
+                "max_dd_r": 30.92,
+                "max_concurrent": 4,
+                "buy": {
+                  "n": 106,
+                  "wins": 32,
+                  "wr": 30.19,
+                  "avg_r": -0.1928,
+                  "pct_of_trades": 48.4
+                },
+                "sell": {
+                  "n": 113,
+                  "wins": 38,
+                  "wr": 33.63,
+                  "avg_r": -0.0485,
+                  "pct_of_trades": 51.6
+                },
+                "p_value_vs_be": 0.99425,
+                "breakeven_wr_pct": 40.0
+              },
+              "status": "REJECTED",
+              "reasons": [
+                "Tier B E[R]=-0.0308 <= 0",
+                "Tier B PF=0.947 < 1.15"
+              ]
+            }
+          },
+          "RR_1_2.0": {
+            "raw": {
+              "Tier_A_MT5": {
+                "n": 333,
+                "wins": 82,
+                "losses": 197,
+                "timeouts": 54,
+                "win_rate": 24.62,
+                "wilson_ci_95": [
+                  20.3,
+                  29.52
+                ],
+                "p_value_vs_333": 0.99978,
+                "avg_r": -0.014,
+                "total_r": -4.67,
+                "profit_factor": 0.977,
+                "max_dd_r": 38.88,
+                "max_concurrent": 4,
+                "buy": {
+                  "n": 149,
+                  "wins": 24,
+                  "wr": 16.11,
+                  "avg_r": -0.213,
+                  "pct_of_trades": 44.7
+                },
+                "sell": {
+                  "n": 184,
+                  "wins": 58,
+                  "wr": 31.52,
+                  "avg_r": 0.1471,
+                  "pct_of_trades": 55.3
+                },
+                "p_value_vs_be": 0.99978,
+                "breakeven_wr_pct": 33.33
+              },
+              "Tier_B_Retail": {
+                "n": 336,
+                "wins": 76,
+                "losses": 206,
+                "timeouts": 54,
+                "win_rate": 22.62,
+                "wilson_ci_95": [
+                  18.47,
+                  27.39
+                ],
+                "p_value_vs_333": 0.99999,
+                "avg_r": -0.0859,
+                "total_r": -28.87,
+                "profit_factor": 0.862,
+                "max_dd_r": 47.82,
+                "max_concurrent": 4,
+                "buy": {
+                  "n": 150,
+                  "wins": 23,
+                  "wr": 15.33,
+                  "avg_r": -0.2658,
+                  "pct_of_trades": 44.6
+                },
+                "sell": {
+                  "n": 186,
+                  "wins": 53,
+                  "wr": 28.49,
+                  "avg_r": 0.0591,
+                  "pct_of_trades": 55.4
+                },
+                "p_value_vs_be": 0.99999,
+                "breakeven_wr_pct": 33.33
+              },
+              "Tier_C_News": {
+                "n": 340,
+                "wins": 70,
+                "losses": 220,
+                "timeouts": 50,
+                "win_rate": 20.59,
+                "wilson_ci_95": [
+                  16.63,
+                  25.2
+                ],
+                "p_value_vs_333": 1.0,
+                "avg_r": -0.1754,
+                "total_r": -59.62,
+                "profit_factor": 0.735,
+                "max_dd_r": 64.84,
+                "max_concurrent": 4,
+                "buy": {
+                  "n": 153,
+                  "wins": 21,
+                  "wr": 13.73,
+                  "avg_r": -0.3399,
+                  "pct_of_trades": 45.0
+                },
+                "sell": {
+                  "n": 187,
+                  "wins": 49,
+                  "wr": 26.2,
+                  "avg_r": -0.0407,
+                  "pct_of_trades": 55.0
+                },
+                "p_value_vs_be": 1.0,
+                "breakeven_wr_pct": 33.33
+              },
+              "Tier_B_OVERLAP_ONLY": {
+                "n": 153,
+                "wins": 24,
+                "losses": 95,
+                "timeouts": 34,
+                "win_rate": 15.69,
+                "wilson_ci_95": [
+                  10.77,
+                  22.28
+                ],
+                "p_value_vs_333": 1.0,
+                "avg_r": -0.216,
+                "total_r": -33.05,
+                "profit_factor": 0.66,
+                "max_dd_r": 40.05,
+                "max_concurrent": 4,
+                "buy": {
+                  "n": 83,
+                  "wins": 10,
+                  "wr": 12.05,
+                  "avg_r": -0.3819,
+                  "pct_of_trades": 54.2
+                },
+                "sell": {
+                  "n": 70,
+                  "wins": 14,
+                  "wr": 20.0,
+                  "avg_r": -0.0193,
+                  "pct_of_trades": 45.8
+                },
+                "p_value_vs_be": 1.0,
+                "breakeven_wr_pct": 33.33
+              }
+            },
+            "raw_status": "REJECTED",
+            "raw_reasons": [
+              "Tier B E[R]=-0.0859 <= 0",
+              "Tier B PF=0.862 < 1.15"
+            ],
+            "meta": {
+              "ran": true,
+              "dev_events": 2676,
+              "oof_median_cutoff": 0.23236,
+              "hold_prob_std": 0.00765,
+              "Tier_B_Retail": {
+                "n": 182,
+                "wins": 39,
+                "losses": 117,
+                "timeouts": 26,
+                "win_rate": 21.43,
+                "wilson_ci_95": [
+                  16.09,
+                  27.95
+                ],
+                "p_value_vs_333": 0.99985,
+                "avg_r": -0.1312,
+                "total_r": -23.88,
+                "profit_factor": 0.798,
+                "max_dd_r": 33.1,
+                "max_concurrent": 3,
+                "buy": {
+                  "n": 98,
+                  "wins": 16,
+                  "wr": 16.33,
+                  "avg_r": -0.2747,
+                  "pct_of_trades": 53.8
+                },
+                "sell": {
+                  "n": 84,
+                  "wins": 23,
+                  "wr": 27.38,
+                  "avg_r": 0.0362,
+                  "pct_of_trades": 46.2
+                },
+                "p_value_vs_be": 0.99985,
+                "breakeven_wr_pct": 33.33
+              },
+              "Tier_C_News": {
+                "n": 185,
+                "wins": 36,
+                "losses": 124,
+                "timeouts": 25,
+                "win_rate": 19.46,
+                "wilson_ci_95": [
+                  14.4,
+                  25.76
+                ],
+                "p_value_vs_333": 0.99999,
+                "avg_r": -0.2122,
+                "total_r": -39.26,
+                "profit_factor": 0.687,
+                "max_dd_r": 45.26,
+                "max_concurrent": 3,
+                "buy": {
+                  "n": 101,
+                  "wins": 14,
+                  "wr": 13.86,
+                  "avg_r": -0.3733,
+                  "pct_of_trades": 54.6
+                },
+                "sell": {
+                  "n": 84,
+                  "wins": 22,
+                  "wr": 26.19,
+                  "avg_r": -0.0185,
+                  "pct_of_trades": 45.4
+                },
+                "p_value_vs_be": 0.99999,
+                "breakeven_wr_pct": 33.33
+              },
+              "status": "REJECTED",
+              "reasons": [
+                "Tier B E[R]=-0.1312 <= 0",
+                "Tier B PF=0.798 < 1.15"
+              ]
+            }
+          }
+        }
+      },
+      "SWEEP_RECLAIM_RAW": {
+        "total_events": 14594,
+        "rr_configs": {
+          "RR_1_1.5": {
+            "raw": {
+              "Tier_A_MT5": {
+                "n": 1204,
+                "wins": 399,
+                "losses": 686,
+                "timeouts": 119,
+                "win_rate": 33.14,
+                "wilson_ci_95": [
+                  30.54,
+                  35.85
+                ],
+                "p_value_vs_333": 0.56746,
+                "avg_r": -0.0606,
+                "total_r": -72.92,
+                "profit_factor": 0.896,
+                "max_dd_r": 96.54,
+                "max_concurrent": 4,
+                "buy": {
+                  "n": 618,
+                  "wins": 175,
+                  "wr": 28.32,
+                  "avg_r": -0.1827,
+                  "pct_of_trades": 51.3
+                },
+                "sell": {
+                  "n": 586,
+                  "wins": 224,
+                  "wr": 38.23,
+                  "avg_r": 0.0683,
+                  "pct_of_trades": 48.7
+                },
+                "p_value_vs_be": 1.0,
+                "breakeven_wr_pct": 40.0
+              },
+              "Tier_B_Retail": {
+                "n": 1231,
+                "wins": 369,
+                "losses": 746,
+                "timeouts": 116,
+                "win_rate": 29.98,
+                "wilson_ci_95": [
+                  27.48,
+                  32.59
+                ],
+                "p_value_vs_333": 0.9946,
+                "avg_r": -0.1389,
+                "total_r": -170.98,
+                "profit_factor": 0.775,
+                "max_dd_r": 191.42,
+                "max_concurrent": 4,
+                "buy": {
+                  "n": 628,
+                  "wins": 165,
+                  "wr": 26.27,
+                  "avg_r": -0.2488,
+                  "pct_of_trades": 51.0
+                },
+                "sell": {
+                  "n": 603,
+                  "wins": 204,
+                  "wr": 33.83,
+                  "avg_r": -0.0245,
+                  "pct_of_trades": 49.0
+                },
+                "p_value_vs_be": 1.0,
+                "breakeven_wr_pct": 40.0
+              },
+              "Tier_C_News": {
+                "n": 1259,
+                "wins": 342,
+                "losses": 795,
+                "timeouts": 122,
+                "win_rate": 27.16,
+                "wilson_ci_95": [
+                  24.78,
+                  29.69
+                ],
+                "p_value_vs_333": 1.0,
+                "avg_r": -0.2076,
+                "total_r": -261.43,
+                "profit_factor": 0.678,
+                "max_dd_r": 272.71,
+                "max_concurrent": 4,
+                "buy": {
+                  "n": 645,
+                  "wins": 157,
+                  "wr": 24.34,
+                  "avg_r": -0.3013,
+                  "pct_of_trades": 51.2
+                },
+                "sell": {
+                  "n": 614,
+                  "wins": 185,
+                  "wr": 30.13,
+                  "avg_r": -0.1092,
+                  "pct_of_trades": 48.8
+                },
+                "p_value_vs_be": 1.0,
+                "breakeven_wr_pct": 40.0
+              },
+              "Tier_B_OVERLAP_ONLY": {
+                "n": 532,
+                "wins": 146,
+                "losses": 284,
+                "timeouts": 102,
+                "win_rate": 27.44,
+                "wilson_ci_95": [
+                  23.82,
+                  31.39
+                ],
+                "p_value_vs_333": 0.99852,
+                "avg_r": -0.0787,
+                "total_r": -41.88,
+                "profit_factor": 0.858,
+                "max_dd_r": 58.85,
+                "max_concurrent": 4,
+                "buy": {
+                  "n": 288,
+                  "wins": 57,
+                  "wr": 19.79,
+                  "avg_r": -0.2938,
+                  "pct_of_trades": 54.1
+                },
+                "sell": {
+                  "n": 244,
+                  "wins": 89,
+                  "wr": 36.48,
+                  "avg_r": 0.1752,
+                  "pct_of_trades": 45.9
+                },
+                "p_value_vs_be": 1.0,
+                "breakeven_wr_pct": 40.0
+              }
+            },
+            "raw_status": "REJECTED",
+            "raw_reasons": [
+              "Tier B E[R]=-0.1389 <= 0",
+              "Tier B PF=0.775 < 1.15"
+            ],
+            "meta": {
+              "ran": true,
+              "dev_events": 12068,
+              "oof_median_cutoff": 0.29285,
+              "hold_prob_std": 0.02987,
+              "Tier_B_Retail": {
+                "n": 708,
+                "wins": 217,
+                "losses": 459,
+                "timeouts": 32,
+                "win_rate": 30.65,
+                "wilson_ci_95": [
+                  27.37,
+                  34.14
+                ],
+                "p_value_vs_333": 0.94078,
+                "avg_r": -0.1802,
+                "total_r": -127.59,
+                "profit_factor": 0.725,
+                "max_dd_r": 138.74,
+                "max_concurrent": 4,
+                "buy": {
+                  "n": 372,
+                  "wins": 103,
+                  "wr": 27.69,
+                  "avg_r": -0.2595,
+                  "pct_of_trades": 52.5
+                },
+                "sell": {
+                  "n": 336,
+                  "wins": 114,
+                  "wr": 33.93,
+                  "avg_r": -0.0924,
+                  "pct_of_trades": 47.5
+                },
+                "p_value_vs_be": 1.0,
+                "breakeven_wr_pct": 40.0
+              },
+              "Tier_C_News": {
+                "n": 729,
+                "wins": 200,
+                "losses": 498,
+                "timeouts": 31,
+                "win_rate": 27.43,
+                "wilson_ci_95": [
+                  24.32,
+                  30.79
+                ],
+                "p_value_vs_333": 0.99974,
+                "avg_r": -0.267,
+                "total_r": -194.65,
+                "profit_factor": 0.613,
+                "max_dd_r": 198.76,
+                "max_concurrent": 4,
+                "buy": {
+                  "n": 387,
+                  "wins": 99,
+                  "wr": 25.58,
+                  "avg_r": -0.3135,
+                  "pct_of_trades": 53.1
+                },
+                "sell": {
+                  "n": 342,
+                  "wins": 101,
+                  "wr": 29.53,
+                  "avg_r": -0.2144,
+                  "pct_of_trades": 46.9
+                },
+                "p_value_vs_be": 1.0,
+                "breakeven_wr_pct": 40.0
+              },
+              "status": "REJECTED",
+              "reasons": [
+                "Tier B E[R]=-0.1802 <= 0",
+                "Tier B PF=0.725 < 1.15"
+              ]
+            }
+          },
+          "RR_1_2.0": {
+            "raw": {
+              "Tier_A_MT5": {
+                "n": 1121,
+                "wins": 268,
+                "losses": 687,
+                "timeouts": 166,
+                "win_rate": 23.91,
+                "wilson_ci_95": [
+                  21.5,
+                  26.49
+                ],
+                "p_value_vs_333": 1.0,
+                "avg_r": -0.0769,
+                "total_r": -86.22,
+                "profit_factor": 0.877,
+                "max_dd_r": 112.13,
+                "max_concurrent": 4,
+                "buy": {
+                  "n": 573,
+                  "wins": 114,
+                  "wr": 19.9,
+                  "avg_r": -0.2166,
+                  "pct_of_trades": 51.1
+                },
+                "sell": {
+                  "n": 548,
+                  "wins": 154,
+                  "wr": 28.1,
+                  "avg_r": 0.0691,
+                  "pct_of_trades": 48.9
+                },
+                "p_value_vs_be": 1.0,
+                "breakeven_wr_pct": 33.33
+              },
+              "Tier_B_Retail": {
+                "n": 1155,
+                "wins": 256,
+                "losses": 737,
+                "timeouts": 162,
+                "win_rate": 22.16,
+                "wilson_ci_95": [
+                  19.86,
+                  24.65
+                ],
+                "p_value_vs_333": 1.0,
+                "avg_r": -0.1405,
+                "total_r": -162.22,
+                "profit_factor": 0.785,
+                "max_dd_r": 184.83,
+                "max_concurrent": 4,
+                "buy": {
+                  "n": 588,
+                  "wins": 106,
+                  "wr": 18.03,
+                  "avg_r": -0.2847,
+                  "pct_of_trades": 50.9
+                },
+                "sell": {
+                  "n": 567,
+                  "wins": 150,
+                  "wr": 26.46,
+                  "avg_r": 0.0091,
+                  "pct_of_trades": 49.1
+                },
+                "p_value_vs_be": 1.0,
+                "breakeven_wr_pct": 33.33
+              },
+              "Tier_C_News": {
+                "n": 1188,
+                "wins": 240,
+                "losses": 778,
+                "timeouts": 170,
+                "win_rate": 20.2,
+                "wilson_ci_95": [
+                  18.02,
+                  22.58
+                ],
+                "p_value_vs_333": 1.0,
+                "avg_r": -0.2015,
+                "total_r": -239.4,
+                "profit_factor": 0.7,
+                "max_dd_r": 259.06,
+                "max_concurrent": 4,
+                "buy": {
+                  "n": 600,
+                  "wins": 94,
+                  "wr": 15.67,
+                  "avg_r": -0.3368,
+                  "pct_of_trades": 50.5
+                },
+                "sell": {
+                  "n": 588,
+                  "wins": 146,
+                  "wr": 24.83,
+                  "avg_r": -0.0635,
+                  "pct_of_trades": 49.5
+                },
+                "p_value_vs_be": 1.0,
+                "breakeven_wr_pct": 33.33
+              },
+              "Tier_B_OVERLAP_ONLY": {
+                "n": 512,
+                "wins": 89,
+                "losses": 289,
+                "timeouts": 134,
+                "win_rate": 17.38,
+                "wilson_ci_95": [
+                  14.35,
+                  20.91
+                ],
+                "p_value_vs_333": 1.0,
+                "avg_r": -0.1036,
+                "total_r": -53.03,
+                "profit_factor": 0.823,
+                "max_dd_r": 72.81,
+                "max_concurrent": 4,
+                "buy": {
+                  "n": 279,
+                  "wins": 35,
+                  "wr": 12.54,
+                  "avg_r": -0.3216,
+                  "pct_of_trades": 54.5
+                },
+                "sell": {
+                  "n": 233,
+                  "wins": 54,
+                  "wr": 23.18,
+                  "avg_r": 0.1575,
+                  "pct_of_trades": 45.5
+                },
+                "p_value_vs_be": 1.0,
+                "breakeven_wr_pct": 33.33
+              }
+            },
+            "raw_status": "REJECTED",
+            "raw_reasons": [
+              "Tier B E[R]=-0.1405 <= 0",
+              "Tier B PF=0.785 < 1.15"
+            ],
+            "meta": {
+              "ran": true,
+              "dev_events": 12068,
+              "oof_median_cutoff": 0.21194,
+              "hold_prob_std": 0.033,
+              "Tier_B_Retail": {
+                "n": 665,
+                "wins": 150,
+                "losses": 463,
+                "timeouts": 52,
+                "win_rate": 22.56,
+                "wilson_ci_95": [
+                  19.54,
+                  25.89
+                ],
+                "p_value_vs_333": 1.0,
+                "avg_r": -0.2105,
+                "total_r": -140.0,
+                "profit_factor": 0.7,
+                "max_dd_r": 157.83,
+                "max_concurrent": 4,
+                "buy": {
+                  "n": 342,
+                  "wins": 66,
+                  "wr": 19.3,
+                  "avg_r": -0.3145,
+                  "pct_of_trades": 51.4
+                },
+                "sell": {
+                  "n": 323,
+                  "wins": 84,
+                  "wr": 26.01,
+                  "avg_r": -0.1005,
+                  "pct_of_trades": 48.6
+                },
+                "p_value_vs_be": 1.0,
+                "breakeven_wr_pct": 33.33
+              },
+              "Tier_C_News": {
+                "n": 683,
+                "wins": 140,
+                "losses": 492,
+                "timeouts": 51,
+                "win_rate": 20.5,
+                "wilson_ci_95": [
+                  17.64,
+                  23.69
+                ],
+                "p_value_vs_333": 1.0,
+                "avg_r": -0.2823,
+                "total_r": -192.78,
+                "profit_factor": 0.612,
+                "max_dd_r": 208.78,
+                "max_concurrent": 4,
+                "buy": {
+                  "n": 353,
+                  "wins": 62,
+                  "wr": 17.56,
+                  "avg_r": -0.3698,
+                  "pct_of_trades": 51.7
+                },
+                "sell": {
+                  "n": 330,
+                  "wins": 78,
+                  "wr": 23.64,
+                  "avg_r": -0.1886,
+                  "pct_of_trades": 48.3
+                },
+                "p_value_vs_be": 1.0,
+                "breakeven_wr_pct": 33.33
+              },
+              "status": "REJECTED",
+              "reasons": [
+                "Tier B E[R]=-0.2105 <= 0",
+                "Tier B PF=0.700 < 1.15"
+              ]
+            }
+          }
+        }
+      },
+      "ASIAN_RANGE_BO": {
+        "total_events": 4103,
+        "rr_configs": {
+          "RR_1_1.5": {
+            "raw": {
+              "Tier_A_MT5": {
+                "n": 325,
+                "wins": 142,
+                "losses": 174,
+                "timeouts": 9,
+                "win_rate": 43.69,
+                "wilson_ci_95": [
+                  38.4,
+                  49.13
+                ],
+                "p_value_vs_333": 6e-05,
+                "avg_r": 0.1312,
+                "total_r": 42.63,
+                "profit_factor": 1.244,
+                "max_dd_r": 13.28,
+                "max_concurrent": 4,
+                "buy": {
+                  "n": 147,
+                  "wins": 67,
+                  "wr": 45.58,
+                  "avg_r": 0.1737,
+                  "pct_of_trades": 45.2
+                },
+                "sell": {
+                  "n": 178,
+                  "wins": 75,
+                  "wr": 42.13,
+                  "avg_r": 0.096,
+                  "pct_of_trades": 54.8
+                },
+                "p_value_vs_be": 0.09684,
+                "breakeven_wr_pct": 40.0
+              },
+              "Tier_B_Retail": {
+                "n": 320,
+                "wins": 133,
+                "losses": 181,
+                "timeouts": 6,
+                "win_rate": 41.56,
+                "wilson_ci_95": [
+                  36.29,
+                  47.03
+                ],
+                "p_value_vs_333": 0.00128,
+                "avg_r": 0.0658,
+                "total_r": 21.06,
+                "profit_factor": 1.116,
+                "max_dd_r": 16.0,
+                "max_concurrent": 4,
+                "buy": {
+                  "n": 147,
+                  "wins": 60,
+                  "wr": 40.82,
+                  "avg_r": 0.0394,
+                  "pct_of_trades": 45.9
+                },
+                "sell": {
+                  "n": 173,
+                  "wins": 73,
+                  "wr": 42.2,
+                  "avg_r": 0.0883,
+                  "pct_of_trades": 54.1
+                },
+                "p_value_vs_be": 0.30286,
+                "breakeven_wr_pct": 40.0
+              },
+              "Tier_C_News": {
+                "n": 321,
+                "wins": 127,
+                "losses": 188,
+                "timeouts": 6,
+                "win_rate": 39.56,
+                "wilson_ci_95": [
+                  34.37,
+                  45.01
+                ],
+                "p_value_vs_333": 0.01119,
+                "avg_r": 0.0147,
+                "total_r": 4.71,
+                "profit_factor": 1.025,
+                "max_dd_r": 17.74,
+                "max_concurrent": 4,
+                "buy": {
+                  "n": 146,
+                  "wins": 55,
+                  "wr": 37.67,
+                  "avg_r": -0.0379,
+                  "pct_of_trades": 45.5
+                },
+                "sell": {
+                  "n": 175,
+                  "wins": 72,
+                  "wr": 41.14,
+                  "avg_r": 0.0586,
+                  "pct_of_trades": 54.5
+                },
+                "p_value_vs_be": 0.58425,
+                "breakeven_wr_pct": 40.0
+              },
+              "Tier_B_OVERLAP_ONLY": {
+                "n": 0,
+                "wins": 0,
+                "losses": 0,
+                "timeouts": 0,
+                "win_rate": 0.0,
+                "wilson_ci_95": [
+                  0.0,
+                  0.0
+                ],
+                "p_value_vs_333": 1.0,
+                "avg_r": 0.0,
+                "total_r": 0.0,
+                "profit_factor": 0.0,
+                "max_dd_r": 0.0,
+                "max_concurrent": 0,
+                "buy": {
+                  "n": 0,
+                  "wins": 0,
+                  "wr": 0.0,
+                  "avg_r": 0.0,
+                  "pct_of_trades": 0.0
+                },
+                "sell": {
+                  "n": 0,
+                  "wins": 0,
+                  "wr": 0.0,
+                  "avg_r": 0.0,
+                  "pct_of_trades": 0.0
+                },
+                "p_value_vs_be": 1.0,
+                "breakeven_wr_pct": 40.0
+              }
+            },
+            "raw_status": "REJECTED",
+            "raw_reasons": [
+              "Tier B PF=1.116 < 1.15"
+            ],
+            "meta": {
+              "ran": true,
+              "dev_events": 3261,
+              "oof_median_cutoff": 0.34027,
+              "hold_prob_std": 0.00268,
+              "Tier_B_Retail": {
+                "n": 213,
+                "wins": 89,
+                "losses": 121,
+                "timeouts": 3,
+                "win_rate": 41.78,
+                "wilson_ci_95": [
+                  35.36,
+                  48.5
+                ],
+                "p_value_vs_333": 0.00609,
+                "avg_r": 0.063,
+                "total_r": 13.41,
+                "profit_factor": 1.111,
+                "max_dd_r": 13.43,
+                "max_concurrent": 4,
+                "buy": {
+                  "n": 92,
+                  "wins": 39,
+                  "wr": 42.39,
+                  "avg_r": 0.0598,
+                  "pct_of_trades": 43.2
+                },
+                "sell": {
+                  "n": 121,
+                  "wins": 50,
+                  "wr": 41.32,
+                  "avg_r": 0.0654,
+                  "pct_of_trades": 56.8
+                },
+                "p_value_vs_be": 0.32094,
+                "breakeven_wr_pct": 40.0
+              },
+              "Tier_C_News": {
+                "n": 213,
+                "wins": 83,
+                "losses": 127,
+                "timeouts": 3,
+                "win_rate": 38.97,
+                "wilson_ci_95": [
+                  32.67,
+                  45.66
+                ],
+                "p_value_vs_333": 0.04858,
+                "avg_r": -0.0093,
+                "total_r": -1.99,
+                "profit_factor": 0.984,
+                "max_dd_r": 18.44,
+                "max_concurrent": 4,
+                "buy": {
+                  "n": 92,
+                  "wins": 36,
+                  "wr": 39.13,
+                  "avg_r": -0.0217,
+                  "pct_of_trades": 43.2
+                },
+                "sell": {
+                  "n": 121,
+                  "wins": 47,
+                  "wr": 38.84,
+                  "avg_r": 0.0001,
+                  "pct_of_trades": 56.8
+                },
+                "p_value_vs_be": 0.64561,
+                "breakeven_wr_pct": 40.0
+              },
+              "status": "REJECTED",
+              "reasons": [
+                "Tier B PF=1.111 < 1.15"
+              ]
+            }
+          },
+          "RR_1_2.0": {
+            "raw": {
+              "Tier_A_MT5": {
+                "n": 297,
+                "wins": 115,
+                "losses": 169,
+                "timeouts": 13,
+                "win_rate": 38.72,
+                "wilson_ci_95": [
+                  33.36,
+                  44.37
+                ],
+                "p_value_vs_333": 0.02925,
+                "avg_r": 0.24,
+                "total_r": 71.29,
+                "profit_factor": 1.422,
+                "max_dd_r": 11.37,
+                "max_concurrent": 4,
+                "buy": {
+                  "n": 138,
+                  "wins": 53,
+                  "wr": 38.41,
+                  "avg_r": 0.2266,
+                  "pct_of_trades": 46.5
+                },
+                "sell": {
+                  "n": 159,
+                  "wins": 62,
+                  "wr": 38.99,
+                  "avg_r": 0.2517,
+                  "pct_of_trades": 53.5
+                },
+                "p_value_vs_be": 0.02925,
+                "breakeven_wr_pct": 33.33
+              },
+              "Tier_B_Retail": {
+                "n": 298,
+                "wins": 107,
+                "losses": 179,
+                "timeouts": 12,
+                "win_rate": 35.91,
+                "wilson_ci_95": [
+                  30.67,
+                  41.5
+                ],
+                "p_value_vs_333": 0.18884,
+                "avg_r": 0.1445,
+                "total_r": 43.07,
+                "profit_factor": 1.24,
+                "max_dd_r": 20.22,
+                "max_concurrent": 4,
+                "buy": {
+                  "n": 140,
+                  "wins": 48,
+                  "wr": 34.29,
+                  "avg_r": 0.0931,
+                  "pct_of_trades": 47.0
+                },
+                "sell": {
+                  "n": 158,
+                  "wins": 59,
+                  "wr": 37.34,
+                  "avg_r": 0.1901,
+                  "pct_of_trades": 53.0
+                },
+                "p_value_vs_be": 0.18884,
+                "breakeven_wr_pct": 33.33
+              },
+              "Tier_C_News": {
+                "n": 304,
+                "wins": 104,
+                "losses": 185,
+                "timeouts": 15,
+                "win_rate": 34.21,
+                "wilson_ci_95": [
+                  29.1,
+                  39.71
+                ],
+                "p_value_vs_333": 0.39364,
+                "avg_r": 0.1092,
+                "total_r": 33.21,
+                "profit_factor": 1.179,
+                "max_dd_r": 21.27,
+                "max_concurrent": 4,
+                "buy": {
+                  "n": 141,
+                  "wins": 46,
+                  "wr": 32.62,
+                  "avg_r": 0.0707,
+                  "pct_of_trades": 46.4
+                },
+                "sell": {
+                  "n": 163,
+                  "wins": 58,
+                  "wr": 35.58,
+                  "avg_r": 0.1426,
+                  "pct_of_trades": 53.6
+                },
+                "p_value_vs_be": 0.39364,
+                "breakeven_wr_pct": 33.33
+              },
+              "Tier_B_OVERLAP_ONLY": {
+                "n": 0,
+                "wins": 0,
+                "losses": 0,
+                "timeouts": 0,
+                "win_rate": 0.0,
+                "wilson_ci_95": [
+                  0.0,
+                  0.0
+                ],
+                "p_value_vs_333": 1.0,
+                "avg_r": 0.0,
+                "total_r": 0.0,
+                "profit_factor": 0.0,
+                "max_dd_r": 0.0,
+                "max_concurrent": 0,
+                "buy": {
+                  "n": 0,
+                  "wins": 0,
+                  "wr": 0.0,
+                  "avg_r": 0.0,
+                  "pct_of_trades": 0.0
+                },
+                "sell": {
+                  "n": 0,
+                  "wins": 0,
+                  "wr": 0.0,
+                  "avg_r": 0.0,
+                  "pct_of_trades": 0.0
+                },
+                "p_value_vs_be": 1.0,
+                "breakeven_wr_pct": 33.33
+              }
+            },
+            "raw_status": "CANDIDATE_SHADOW",
+            "raw_reasons": [
+              "Passed all CANDIDATE_SHADOW gates"
+            ],
+            "meta": {
+              "ran": true,
+              "dev_events": 3261,
+              "oof_median_cutoff": 0.2585,
+              "hold_prob_std": 0.00904,
+              "Tier_B_Retail": {
+                "n": 154,
+                "wins": 57,
+                "losses": 93,
+                "timeouts": 4,
+                "win_rate": 37.01,
+                "wilson_ci_95": [
+                  29.79,
+                  44.87
+                ],
+                "p_value_vs_333": 0.18801,
+                "avg_r": 0.149,
+                "total_r": 22.95,
+                "profit_factor": 1.247,
+                "max_dd_r": 12.93,
+                "max_concurrent": 4,
+                "buy": {
+                  "n": 75,
+                  "wins": 26,
+                  "wr": 34.67,
+                  "avg_r": 0.0814,
+                  "pct_of_trades": 48.7
+                },
+                "sell": {
+                  "n": 79,
+                  "wins": 31,
+                  "wr": 39.24,
+                  "avg_r": 0.2132,
+                  "pct_of_trades": 51.3
+                },
+                "p_value_vs_be": 0.18801,
+                "breakeven_wr_pct": 33.33
+              },
+              "Tier_C_News": {
+                "n": 156,
+                "wins": 54,
+                "losses": 99,
+                "timeouts": 3,
+                "win_rate": 34.62,
+                "wilson_ci_95": [
+                  27.6,
+                  42.37
+                ],
+                "p_value_vs_333": 0.39609,
+                "avg_r": 0.0716,
+                "total_r": 11.17,
+                "profit_factor": 1.113,
+                "max_dd_r": 15.63,
+                "max_concurrent": 4,
+                "buy": {
+                  "n": 75,
+                  "wins": 25,
+                  "wr": 33.33,
+                  "avg_r": 0.0548,
+                  "pct_of_trades": 48.1
+                },
+                "sell": {
+                  "n": 81,
+                  "wins": 29,
+                  "wr": 35.8,
+                  "avg_r": 0.0871,
+                  "pct_of_trades": 51.9
+                },
+                "p_value_vs_be": 0.39609,
+                "breakeven_wr_pct": 33.33
+              },
+              "status": "CANDIDATE_SHADOW",
+              "reasons": [
+                "Passed all CANDIDATE_SHADOW gates"
+              ]
+            }
+          }
+        }
+      }
+    },
+    "xauusd_m15": {
+      "H1_EMA_PULLBACK": {
+        "total_events": 1534,
+        "rr_configs": {
+          "RR_1_1.5": {
+            "raw": {
+              "Tier_A_MT5": {
+                "n": 152,
+                "wins": 58,
+                "losses": 86,
+                "timeouts": 8,
+                "win_rate": 38.16,
+                "wilson_ci_95": [
+                  30.82,
+                  46.08
+                ],
+                "p_value_vs_333": 0.12048,
+                "avg_r": 0.0211,
+                "total_r": 3.2,
+                "profit_factor": 1.037,
+                "max_dd_r": 11.5,
+                "max_concurrent": 1,
+                "buy": {
+                  "n": 70,
+                  "wins": 22,
+                  "wr": 31.43,
+                  "avg_r": -0.1807,
+                  "pct_of_trades": 46.1
+                },
+                "sell": {
+                  "n": 82,
+                  "wins": 36,
+                  "wr": 43.9,
+                  "avg_r": 0.1933,
+                  "pct_of_trades": 53.9
+                },
+                "p_value_vs_be": 0.70618,
+                "breakeven_wr_pct": 40.0
+              },
+              "Tier_B_Retail": {
+                "n": 152,
+                "wins": 57,
+                "losses": 87,
+                "timeouts": 8,
+                "win_rate": 37.5,
+                "wilson_ci_95": [
+                  30.2,
+                  45.42
+                ],
+                "p_value_vs_333": 0.15774,
+                "avg_r": 0.0042,
+                "total_r": 0.64,
+                "profit_factor": 1.007,
+                "max_dd_r": 11.5,
+                "max_concurrent": 1,
+                "buy": {
+                  "n": 70,
+                  "wins": 21,
+                  "wr": 30.0,
+                  "avg_r": -0.2168,
+                  "pct_of_trades": 46.1
+                },
+                "sell": {
+                  "n": 82,
+                  "wins": 36,
+                  "wr": 43.9,
+                  "avg_r": 0.1928,
+                  "pct_of_trades": 53.9
+                },
+                "p_value_vs_be": 0.76084,
+                "breakeven_wr_pct": 40.0
+              },
+              "Tier_C_News": {
+                "n": 152,
+                "wins": 55,
+                "losses": 88,
+                "timeouts": 9,
+                "win_rate": 36.18,
+                "wilson_ci_95": [
+                  28.97,
+                  44.08
+                ],
+                "p_value_vs_333": 0.25309,
+                "avg_r": -0.021,
+                "total_r": -3.19,
+                "profit_factor": 0.964,
+                "max_dd_r": 13.84,
+                "max_concurrent": 1,
+                "buy": {
+                  "n": 71,
+                  "wins": 21,
+                  "wr": 29.58,
+                  "avg_r": -0.228,
+                  "pct_of_trades": 46.7
+                },
+                "sell": {
+                  "n": 81,
+                  "wins": 34,
+                  "wr": 41.98,
+                  "avg_r": 0.1604,
+                  "pct_of_trades": 53.3
+                },
+                "p_value_vs_be": 0.85168,
+                "breakeven_wr_pct": 40.0
+              },
+              "Tier_B_OVERLAP_ONLY": {
+                "n": 66,
+                "wins": 21,
+                "losses": 41,
+                "timeouts": 4,
+                "win_rate": 31.82,
+                "wilson_ci_95": [
+                  21.85,
+                  43.79
+                ],
+                "p_value_vs_333": 0.64758,
+                "avg_r": -0.1496,
+                "total_r": -9.88,
+                "profit_factor": 0.762,
+                "max_dd_r": 16.15,
+                "max_concurrent": 1,
+                "buy": {
+                  "n": 32,
+                  "wins": 8,
+                  "wr": 25.0,
+                  "avg_r": -0.349,
+                  "pct_of_trades": 48.5
+                },
+                "sell": {
+                  "n": 34,
+                  "wins": 13,
+                  "wr": 38.24,
+                  "avg_r": 0.038,
+                  "pct_of_trades": 51.5
+                },
+                "p_value_vs_be": 0.93259,
+                "breakeven_wr_pct": 40.0
+              }
+            },
+            "raw_status": "REJECTED",
+            "raw_reasons": [
+              "Tier B PF=1.007 < 1.15"
+            ],
+            "meta": {
+              "ran": true,
+              "dev_events": 1258,
+              "oof_median_cutoff": 0.35703,
+              "hold_prob_std": 0.00342,
+              "Tier_B_Retail": {
+                "n": 99,
+                "wins": 38,
+                "losses": 55,
+                "timeouts": 6,
+                "win_rate": 38.38,
+                "wilson_ci_95": [
+                  29.41,
+                  48.23
+                ],
+                "p_value_vs_333": 0.16841,
+                "avg_r": 0.0385,
+                "total_r": 3.81,
+                "profit_factor": 1.069,
+                "max_dd_r": 10.04,
+                "max_concurrent": 1,
+                "buy": {
+                  "n": 44,
+                  "wins": 15,
+                  "wr": 34.09,
+                  "avg_r": -0.1138,
+                  "pct_of_trades": 44.4
+                },
+                "sell": {
+                  "n": 55,
+                  "wins": 23,
+                  "wr": 41.82,
+                  "avg_r": 0.1604,
+                  "pct_of_trades": 55.6
+                },
+                "p_value_vs_be": 0.66455,
+                "breakeven_wr_pct": 40.0
+              },
+              "Tier_C_News": {
+                "n": 100,
+                "wins": 37,
+                "losses": 57,
+                "timeouts": 6,
+                "win_rate": 37.0,
+                "wilson_ci_95": [
+                  28.18,
+                  46.78
+                ],
+                "p_value_vs_333": 0.24889,
+                "avg_r": 0.0027,
+                "total_r": 0.27,
+                "profit_factor": 1.005,
+                "max_dd_r": 12.58,
+                "max_concurrent": 1,
+                "buy": {
+                  "n": 45,
+                  "wins": 15,
+                  "wr": 33.33,
+                  "avg_r": -0.1337,
+                  "pct_of_trades": 45.0
+                },
+                "sell": {
+                  "n": 55,
+                  "wins": 22,
+                  "wr": 40.0,
+                  "avg_r": 0.1142,
+                  "pct_of_trades": 55.0
+                },
+                "p_value_vs_be": 0.76139,
+                "breakeven_wr_pct": 40.0
+              },
+              "status": "REJECTED",
+              "reasons": [
+                "Tier B PF=1.069 < 1.15"
+              ]
+            }
+          },
+          "RR_1_2.0": {
+            "raw": {
+              "Tier_A_MT5": {
+                "n": 148,
+                "wins": 45,
+                "losses": 88,
+                "timeouts": 15,
+                "win_rate": 30.41,
+                "wilson_ci_95": [
+                  23.57,
+                  38.23
+                ],
+                "p_value_vs_333": 0.79951,
+                "avg_r": 0.0607,
+                "total_r": 8.98,
+                "profit_factor": 1.101,
+                "max_dd_r": 10.16,
+                "max_concurrent": 1,
+                "buy": {
+                  "n": 68,
+                  "wins": 16,
+                  "wr": 23.53,
+                  "avg_r": -0.1962,
+                  "pct_of_trades": 45.9
+                },
+                "sell": {
+                  "n": 80,
+                  "wins": 29,
+                  "wr": 36.25,
+                  "avg_r": 0.279,
+                  "pct_of_trades": 54.1
+                },
+                "p_value_vs_be": 0.79951,
+                "breakeven_wr_pct": 33.33
+              },
+              "Tier_B_Retail": {
+                "n": 149,
+                "wins": 45,
+                "losses": 89,
+                "timeouts": 15,
+                "win_rate": 30.2,
+                "wilson_ci_95": [
+                  23.4,
+                  37.99
+                ],
+                "p_value_vs_333": 0.81487,
+                "avg_r": 0.0525,
+                "total_r": 7.82,
+                "profit_factor": 1.087,
+                "max_dd_r": 11.17,
+                "max_concurrent": 1,
+                "buy": {
+                  "n": 69,
+                  "wins": 16,
+                  "wr": 23.19,
+                  "avg_r": -0.2086,
+                  "pct_of_trades": 46.3
+                },
+                "sell": {
+                  "n": 80,
+                  "wins": 29,
+                  "wr": 36.25,
+                  "avg_r": 0.2777,
+                  "pct_of_trades": 53.7
+                },
+                "p_value_vs_be": 0.81487,
+                "breakeven_wr_pct": 33.33
+              },
+              "Tier_C_News": {
+                "n": 150,
+                "wins": 44,
+                "losses": 92,
+                "timeouts": 14,
+                "win_rate": 29.33,
+                "wilson_ci_95": [
+                  22.64,
+                  37.06
+                ],
+                "p_value_vs_333": 0.87051,
+                "avg_r": 0.0057,
+                "total_r": 0.86,
+                "profit_factor": 1.009,
+                "max_dd_r": 11.17,
+                "max_concurrent": 1,
+                "buy": {
+                  "n": 70,
+                  "wins": 16,
+                  "wr": 22.86,
+                  "avg_r": -0.2204,
+                  "pct_of_trades": 46.7
+                },
+                "sell": {
+                  "n": 80,
+                  "wins": 28,
+                  "wr": 35.0,
+                  "avg_r": 0.2036,
+                  "pct_of_trades": 53.3
+                },
+                "p_value_vs_be": 0.87051,
+                "breakeven_wr_pct": 33.33
+              },
+              "Tier_B_OVERLAP_ONLY": {
+                "n": 65,
+                "wins": 15,
+                "losses": 43,
+                "timeouts": 7,
+                "win_rate": 23.08,
+                "wilson_ci_95": [
+                  14.51,
+                  34.64
+                ],
+                "p_value_vs_333": 0.97346,
+                "avg_r": -0.1861,
+                "total_r": -12.1,
+                "profit_factor": 0.724,
+                "max_dd_r": 15.49,
+                "max_concurrent": 1,
+                "buy": {
+                  "n": 32,
+                  "wins": 4,
+                  "wr": 12.5,
+                  "avg_r": -0.4653,
+                  "pct_of_trades": 49.2
+                },
+                "sell": {
+                  "n": 33,
+                  "wins": 11,
+                  "wr": 33.33,
+                  "avg_r": 0.0846,
+                  "pct_of_trades": 50.8
+                },
+                "p_value_vs_be": 0.97346,
+                "breakeven_wr_pct": 33.33
+              }
+            },
+            "raw_status": "REJECTED",
+            "raw_reasons": [
+              "Tier B PF=1.087 < 1.15"
+            ],
+            "meta": {
+              "ran": true,
+              "dev_events": 1258,
+              "oof_median_cutoff": 0.27774,
+              "hold_prob_std": 0.00974,
+              "Tier_B_Retail": {
+                "n": 96,
+                "wins": 31,
+                "losses": 53,
+                "timeouts": 12,
+                "win_rate": 32.29,
+                "wilson_ci_95": [
+                  23.78,
+                  42.17
+                ],
+                "p_value_vs_333": 0.6231,
+                "avg_r": 0.1422,
+                "total_r": 13.65,
+                "profit_factor": 1.254,
+                "max_dd_r": 7.17,
+                "max_concurrent": 1,
+                "buy": {
+                  "n": 43,
+                  "wins": 12,
+                  "wr": 27.91,
+                  "avg_r": -0.0701,
+                  "pct_of_trades": 44.8
+                },
+                "sell": {
+                  "n": 53,
+                  "wins": 19,
+                  "wr": 35.85,
+                  "avg_r": 0.3144,
+                  "pct_of_trades": 55.2
+                },
+                "p_value_vs_be": 0.6231,
+                "breakeven_wr_pct": 33.33
+              },
+              "Tier_C_News": {
+                "n": 97,
+                "wins": 30,
+                "losses": 56,
+                "timeouts": 11,
+                "win_rate": 30.93,
+                "wilson_ci_95": [
+                  22.6,
+                  40.7
+                ],
+                "p_value_vs_333": 0.72653,
+                "avg_r": 0.0693,
+                "total_r": 6.72,
+                "profit_factor": 1.118,
+                "max_dd_r": 7.55,
+                "max_concurrent": 1,
+                "buy": {
+                  "n": 44,
+                  "wins": 12,
+                  "wr": 27.27,
+                  "avg_r": -0.0918,
+                  "pct_of_trades": 45.4
+                },
+                "sell": {
+                  "n": 53,
+                  "wins": 18,
+                  "wr": 33.96,
+                  "avg_r": 0.2031,
+                  "pct_of_trades": 54.6
+                },
+                "p_value_vs_be": 0.72653,
+                "breakeven_wr_pct": 33.33
+              },
+              "status": "CANDIDATE_SHADOW",
+              "reasons": [
+                "Passed all CANDIDATE_SHADOW gates"
+              ]
+            }
+          }
+        }
+      },
+      "SWEEP_RECLAIM_H1": {
+        "total_events": 856,
+        "rr_configs": {
+          "RR_1_1.5": {
+            "raw": {
+              "Tier_A_MT5": {
+                "n": 92,
+                "wins": 31,
+                "losses": 54,
+                "timeouts": 7,
+                "win_rate": 33.7,
+                "wilson_ci_95": [
+                  24.86,
+                  43.83
+                ],
+                "p_value_vs_333": 0.50977,
+                "avg_r": -0.0476,
+                "total_r": -4.38,
+                "profit_factor": 0.919,
+                "max_dd_r": 13.29,
+                "max_concurrent": 1,
+                "buy": {
+                  "n": 43,
+                  "wins": 16,
+                  "wr": 37.21,
+                  "avg_r": 0.0073,
+                  "pct_of_trades": 46.7
+                },
+                "sell": {
+                  "n": 49,
+                  "wins": 15,
+                  "wr": 30.61,
+                  "avg_r": -0.0957,
+                  "pct_of_trades": 53.3
+                },
+                "p_value_vs_be": 0.91111,
+                "breakeven_wr_pct": 40.0
+              },
+              "Tier_B_Retail": {
+                "n": 92,
+                "wins": 31,
+                "losses": 54,
+                "timeouts": 7,
+                "win_rate": 33.7,
+                "wilson_ci_95": [
+                  24.86,
+                  43.83
+                ],
+                "p_value_vs_333": 0.50977,
+                "avg_r": -0.0479,
+                "total_r": -4.41,
+                "profit_factor": 0.919,
+                "max_dd_r": 13.31,
+                "max_concurrent": 1,
+                "buy": {
+                  "n": 43,
+                  "wins": 16,
+                  "wr": 37.21,
+                  "avg_r": 0.0069,
+                  "pct_of_trades": 46.7
+                },
+                "sell": {
+                  "n": 49,
+                  "wins": 15,
+                  "wr": 30.61,
+                  "avg_r": -0.0961,
+                  "pct_of_trades": 53.3
+                },
+                "p_value_vs_be": 0.91111,
+                "breakeven_wr_pct": 40.0
+              },
+              "Tier_C_News": {
+                "n": 93,
+                "wins": 31,
+                "losses": 56,
+                "timeouts": 6,
+                "win_rate": 33.33,
+                "wilson_ci_95": [
+                  24.58,
+                  43.41
+                ],
+                "p_value_vs_333": 0.53893,
+                "avg_r": -0.0701,
+                "total_r": -6.52,
+                "profit_factor": 0.884,
+                "max_dd_r": 14.4,
+                "max_concurrent": 1,
+                "buy": {
+                  "n": 43,
+                  "wins": 15,
+                  "wr": 34.88,
+                  "avg_r": -0.0514,
+                  "pct_of_trades": 46.2
+                },
+                "sell": {
+                  "n": 50,
+                  "wins": 16,
+                  "wr": 32.0,
+                  "avg_r": -0.0862,
+                  "pct_of_trades": 53.8
+                },
+                "p_value_vs_be": 0.9232,
+                "breakeven_wr_pct": 40.0
+              },
+              "Tier_B_OVERLAP_ONLY": {
+                "n": 43,
+                "wins": 15,
+                "losses": 22,
+                "timeouts": 6,
+                "win_rate": 34.88,
+                "wilson_ci_95": [
+                  22.42,
+                  49.83
+                ],
+                "p_value_vs_333": 0.47133,
+                "avg_r": 0.09,
+                "total_r": 3.87,
+                "profit_factor": 1.176,
+                "max_dd_r": 3.68,
+                "max_concurrent": 1,
+                "buy": {
+                  "n": 18,
+                  "wins": 6,
+                  "wr": 33.33,
+                  "avg_r": 0.0166,
+                  "pct_of_trades": 41.9
+                },
+                "sell": {
+                  "n": 25,
+                  "wins": 9,
+                  "wr": 36.0,
+                  "avg_r": 0.1429,
+                  "pct_of_trades": 58.1
+                },
+                "p_value_vs_be": 0.79866,
+                "breakeven_wr_pct": 40.0
+              }
+            },
+            "raw_status": "REJECTED",
+            "raw_reasons": [
+              "Tier B E[R]=-0.0479 <= 0",
+              "Tier B PF=0.919 < 1.15"
+            ],
+            "meta": {
+              "ran": true,
+              "dev_events": 709,
+              "oof_median_cutoff": 0.32471,
+              "hold_prob_std": 0.01186,
+              "Tier_B_Retail": {
+                "n": 80,
+                "wins": 28,
+                "losses": 49,
+                "timeouts": 3,
+                "win_rate": 35.0,
+                "wilson_ci_95": [
+                  25.45,
+                  45.92
+                ],
+                "p_value_vs_333": 0.41677,
+                "avg_r": -0.0763,
+                "total_r": -6.1,
+                "profit_factor": 0.876,
+                "max_dd_r": 11.0,
+                "max_concurrent": 1,
+                "buy": {
+                  "n": 38,
+                  "wins": 15,
+                  "wr": 39.47,
+                  "avg_r": -0.0132,
+                  "pct_of_trades": 47.5
+                },
+                "sell": {
+                  "n": 42,
+                  "wins": 13,
+                  "wr": 30.95,
+                  "avg_r": -0.1334,
+                  "pct_of_trades": 52.5
+                },
+                "p_value_vs_be": 0.84791,
+                "breakeven_wr_pct": 40.0
+              },
+              "Tier_C_News": {
+                "n": 81,
+                "wins": 28,
+                "losses": 50,
+                "timeouts": 3,
+                "win_rate": 34.57,
+                "wilson_ci_95": [
+                  25.12,
+                  45.41
+                ],
+                "p_value_vs_333": 0.448,
+                "avg_r": -0.0879,
+                "total_r": -7.12,
+                "profit_factor": 0.858,
+                "max_dd_r": 11.0,
+                "max_concurrent": 1,
+                "buy": {
+                  "n": 38,
+                  "wins": 14,
+                  "wr": 36.84,
+                  "avg_r": -0.0789,
+                  "pct_of_trades": 46.9
+                },
+                "sell": {
+                  "n": 43,
+                  "wins": 14,
+                  "wr": 32.56,
+                  "avg_r": -0.0958,
+                  "pct_of_trades": 53.1
+                },
+                "p_value_vs_be": 0.86725,
+                "breakeven_wr_pct": 40.0
+              },
+              "status": "REJECTED",
+              "reasons": [
+                "Tier B E[R]=-0.0763 <= 0",
+                "Tier B PF=0.876 < 1.15"
+              ]
+            }
+          },
+          "RR_1_2.0": {
+            "raw": {
+              "Tier_A_MT5": {
+                "n": 90,
+                "wins": 25,
+                "losses": 56,
+                "timeouts": 9,
+                "win_rate": 27.78,
+                "wilson_ci_95": [
+                  19.58,
+                  37.8
+                ],
+                "p_value_vs_333": 0.89202,
+                "avg_r": -0.0114,
+                "total_r": -1.02,
+                "profit_factor": 0.982,
+                "max_dd_r": 17.85,
+                "max_concurrent": 1,
+                "buy": {
+                  "n": 43,
+                  "wins": 14,
+                  "wr": 32.56,
+                  "avg_r": 0.1104,
+                  "pct_of_trades": 47.8
+                },
+                "sell": {
+                  "n": 47,
+                  "wins": 11,
+                  "wr": 23.4,
+                  "avg_r": -0.1228,
+                  "pct_of_trades": 52.2
+                },
+                "p_value_vs_be": 0.89202,
+                "breakeven_wr_pct": 33.33
+              },
+              "Tier_B_Retail": {
+                "n": 90,
+                "wins": 25,
+                "losses": 56,
+                "timeouts": 9,
+                "win_rate": 27.78,
+                "wilson_ci_95": [
+                  19.58,
+                  37.8
+                ],
+                "p_value_vs_333": 0.89202,
+                "avg_r": -0.0119,
+                "total_r": -1.08,
+                "profit_factor": 0.981,
+                "max_dd_r": 17.88,
+                "max_concurrent": 1,
+                "buy": {
+                  "n": 43,
+                  "wins": 14,
+                  "wr": 32.56,
+                  "avg_r": 0.1098,
+                  "pct_of_trades": 47.8
+                },
+                "sell": {
+                  "n": 47,
+                  "wins": 11,
+                  "wr": 23.4,
+                  "avg_r": -0.1234,
+                  "pct_of_trades": 52.2
+                },
+                "p_value_vs_be": 0.89202,
+                "breakeven_wr_pct": 33.33
+              },
+              "Tier_C_News": {
+                "n": 91,
+                "wins": 25,
+                "losses": 58,
+                "timeouts": 8,
+                "win_rate": 27.47,
+                "wilson_ci_95": [
+                  19.36,
+                  37.41
+                ],
+                "p_value_vs_333": 0.90442,
+                "avg_r": -0.0351,
+                "total_r": -3.2,
+                "profit_factor": 0.945,
+                "max_dd_r": 18.98,
+                "max_concurrent": 1,
+                "buy": {
+                  "n": 43,
+                  "wins": 13,
+                  "wr": 30.23,
+                  "avg_r": 0.0397,
+                  "pct_of_trades": 47.3
+                },
+                "sell": {
+                  "n": 48,
+                  "wins": 12,
+                  "wr": 25.0,
+                  "avg_r": -0.1022,
+                  "pct_of_trades": 52.7
+                },
+                "p_value_vs_be": 0.90442,
+                "breakeven_wr_pct": 33.33
+              },
+              "Tier_B_OVERLAP_ONLY": {
+                "n": 43,
+                "wins": 11,
+                "losses": 25,
+                "timeouts": 7,
+                "win_rate": 25.58,
+                "wilson_ci_95": [
+                  14.93,
+                  40.24
+                ],
+                "p_value_vs_333": 0.89477,
+                "avg_r": 0.0182,
+                "total_r": 0.78,
+                "profit_factor": 1.031,
+                "max_dd_r": 8.13,
+                "max_concurrent": 1,
+                "buy": {
+                  "n": 18,
+                  "wins": 5,
+                  "wr": 27.78,
+                  "avg_r": 0.0166,
+                  "pct_of_trades": 41.9
+                },
+                "sell": {
+                  "n": 25,
+                  "wins": 6,
+                  "wr": 24.0,
+                  "avg_r": 0.0193,
+                  "pct_of_trades": 58.1
+                },
+                "p_value_vs_be": 0.89477,
+                "breakeven_wr_pct": 33.33
+              }
+            },
+            "raw_status": "REJECTED",
+            "raw_reasons": [
+              "Tier B E[R]=-0.0119 <= 0",
+              "Tier B PF=0.981 < 1.15"
+            ],
+            "meta": {
+              "ran": true,
+              "dev_events": 709,
+              "oof_median_cutoff": 0.25128,
+              "hold_prob_std": 0.01272,
+              "Tier_B_Retail": {
+                "n": 61,
+                "wins": 18,
+                "losses": 39,
+                "timeouts": 4,
+                "win_rate": 29.51,
+                "wilson_ci_95": [
+                  19.56,
+                  41.89
+                ],
+                "p_value_vs_333": 0.77724,
+                "avg_r": 0.0002,
+                "total_r": 0.01,
+                "profit_factor": 1.0,
+                "max_dd_r": 12.26,
+                "max_concurrent": 1,
+                "buy": {
+                  "n": 32,
+                  "wins": 11,
+                  "wr": 34.38,
+                  "avg_r": 0.107,
+                  "pct_of_trades": 52.5
+                },
+                "sell": {
+                  "n": 29,
+                  "wins": 7,
+                  "wr": 24.14,
+                  "avg_r": -0.1176,
+                  "pct_of_trades": 47.5
+                },
+                "p_value_vs_be": 0.77724,
+                "breakeven_wr_pct": 33.33
+              },
+              "Tier_C_News": {
+                "n": 62,
+                "wins": 18,
+                "losses": 40,
+                "timeouts": 4,
+                "win_rate": 29.03,
+                "wilson_ci_95": [
+                  19.22,
+                  41.29
+                ],
+                "p_value_vs_333": 0.80199,
+                "avg_r": -0.0163,
+                "total_r": -1.01,
+                "profit_factor": 0.975,
+                "max_dd_r": 12.27,
+                "max_concurrent": 1,
+                "buy": {
+                  "n": 32,
+                  "wins": 10,
+                  "wr": 31.25,
+                  "avg_r": 0.0131,
+                  "pct_of_trades": 51.6
+                },
+                "sell": {
+                  "n": 30,
+                  "wins": 8,
+                  "wr": 26.67,
+                  "avg_r": -0.0477,
+                  "pct_of_trades": 48.4
+                },
+                "p_value_vs_be": 0.80199,
+                "breakeven_wr_pct": 33.33
+              },
+              "status": "REJECTED",
+              "reasons": [
+                "Tier B PF=1.000 < 1.15"
+              ]
+            }
+          }
+        }
+      },
+      "SWEEP_RECLAIM_RAW": {
+        "total_events": 3770,
+        "rr_configs": {
+          "RR_1_1.5": {
+            "raw": {
+              "Tier_A_MT5": {
+                "n": 316,
+                "wins": 108,
+                "losses": 183,
+                "timeouts": 25,
+                "win_rate": 34.18,
+                "wilson_ci_95": [
+                  29.17,
+                  39.57
+                ],
+                "p_value_vs_333": 0.39563,
+                "avg_r": -0.0416,
+                "total_r": -13.13,
+                "profit_factor": 0.929,
+                "max_dd_r": 31.81,
+                "max_concurrent": 1,
+                "buy": {
+                  "n": 177,
+                  "wins": 49,
+                  "wr": 27.68,
+                  "avg_r": -0.1866,
+                  "pct_of_trades": 56.0
+                },
+                "sell": {
+                  "n": 139,
+                  "wins": 59,
+                  "wr": 42.45,
+                  "avg_r": 0.1432,
+                  "pct_of_trades": 44.0
+                },
+                "p_value_vs_be": 0.98563,
+                "breakeven_wr_pct": 40.0
+              },
+              "Tier_B_Retail": {
+                "n": 318,
+                "wins": 107,
+                "losses": 186,
+                "timeouts": 25,
+                "win_rate": 33.65,
+                "wilson_ci_95": [
+                  28.68,
+                  39.01
+                ],
+                "p_value_vs_333": 0.47367,
+                "avg_r": -0.0561,
+                "total_r": -17.83,
+                "profit_factor": 0.905,
+                "max_dd_r": 31.93,
+                "max_concurrent": 1,
+                "buy": {
+                  "n": 177,
+                  "wins": 48,
+                  "wr": 27.12,
+                  "avg_r": -0.2015,
+                  "pct_of_trades": 55.7
+                },
+                "sell": {
+                  "n": 141,
+                  "wins": 59,
+                  "wr": 41.84,
+                  "avg_r": 0.1266,
+                  "pct_of_trades": 44.3
+                },
+                "p_value_vs_be": 0.99159,
+                "breakeven_wr_pct": 40.0
+              },
+              "Tier_C_News": {
+                "n": 320,
+                "wins": 107,
+                "losses": 188,
+                "timeouts": 25,
+                "win_rate": 33.44,
+                "wilson_ci_95": [
+                  28.49,
+                  38.78
+                ],
+                "p_value_vs_333": 0.50525,
+                "avg_r": -0.0625,
+                "total_r": -19.99,
+                "profit_factor": 0.895,
+                "max_dd_r": 33.03,
+                "max_concurrent": 1,
+                "buy": {
+                  "n": 177,
+                  "wins": 47,
+                  "wr": 26.55,
+                  "avg_r": -0.2162,
+                  "pct_of_trades": 55.3
+                },
+                "sell": {
+                  "n": 143,
+                  "wins": 60,
+                  "wr": 41.96,
+                  "avg_r": 0.1278,
+                  "pct_of_trades": 44.7
+                },
+                "p_value_vs_be": 0.99336,
+                "breakeven_wr_pct": 40.0
+              },
+              "Tier_B_OVERLAP_ONLY": {
+                "n": 147,
+                "wins": 52,
+                "losses": 75,
+                "timeouts": 20,
+                "win_rate": 35.37,
+                "wilson_ci_95": [
+                  28.11,
+                  43.39
+                ],
+                "p_value_vs_333": 0.32813,
+                "avg_r": 0.0707,
+                "total_r": 10.39,
+                "profit_factor": 1.137,
+                "max_dd_r": 21.11,
+                "max_concurrent": 1,
+                "buy": {
+                  "n": 81,
+                  "wins": 22,
+                  "wr": 27.16,
+                  "avg_r": -0.1211,
+                  "pct_of_trades": 55.1
+                },
+                "sell": {
+                  "n": 66,
+                  "wins": 30,
+                  "wr": 45.45,
+                  "avg_r": 0.306,
+                  "pct_of_trades": 44.9
+                },
+                "p_value_vs_be": 0.89109,
+                "breakeven_wr_pct": 40.0
+              }
+            },
+            "raw_status": "REJECTED",
+            "raw_reasons": [
+              "Tier B E[R]=-0.0561 <= 0",
+              "Tier B PF=0.905 < 1.15"
+            ],
+            "meta": {
+              "ran": true,
+              "dev_events": 3075,
+              "oof_median_cutoff": 0.35103,
+              "hold_prob_std": 0.04161,
+              "Tier_B_Retail": {
+                "n": 218,
+                "wins": 73,
+                "losses": 137,
+                "timeouts": 8,
+                "win_rate": 33.49,
+                "wilson_ci_95": [
+                  27.56,
+                  39.99
+                ],
+                "p_value_vs_333": 0.50636,
+                "avg_r": -0.1232,
+                "total_r": -26.87,
+                "profit_factor": 0.806,
+                "max_dd_r": 32.92,
+                "max_concurrent": 1,
+                "buy": {
+                  "n": 108,
+                  "wins": 29,
+                  "wr": 26.85,
+                  "avg_r": -0.298,
+                  "pct_of_trades": 49.5
+                },
+                "sell": {
+                  "n": 110,
+                  "wins": 44,
+                  "wr": 40.0,
+                  "avg_r": 0.0483,
+                  "pct_of_trades": 50.5
+                },
+                "p_value_vs_be": 0.9798,
+                "breakeven_wr_pct": 40.0
+              },
+              "Tier_C_News": {
+                "n": 219,
+                "wins": 73,
+                "losses": 138,
+                "timeouts": 8,
+                "win_rate": 33.33,
+                "wilson_ci_95": [
+                  27.42,
+                  39.82
+                ],
+                "p_value_vs_333": 0.5254,
+                "avg_r": -0.1275,
+                "total_r": -27.93,
+                "profit_factor": 0.8,
+                "max_dd_r": 32.97,
+                "max_concurrent": 1,
+                "buy": {
+                  "n": 108,
+                  "wins": 28,
+                  "wr": 25.93,
+                  "avg_r": -0.3214,
+                  "pct_of_trades": 49.3
+                },
+                "sell": {
+                  "n": 111,
+                  "wins": 45,
+                  "wr": 40.54,
+                  "avg_r": 0.061,
+                  "pct_of_trades": 50.7
+                },
+                "p_value_vs_be": 0.9822,
+                "breakeven_wr_pct": 40.0
+              },
+              "status": "REJECTED",
+              "reasons": [
+                "Tier B E[R]=-0.1232 <= 0",
+                "Tier B PF=0.806 < 1.15"
+              ]
+            }
+          },
+          "RR_1_2.0": {
+            "raw": {
+              "Tier_A_MT5": {
+                "n": 295,
+                "wins": 66,
+                "losses": 192,
+                "timeouts": 37,
+                "win_rate": 22.37,
+                "wilson_ci_95": [
+                  17.99,
+                  27.47
+                ],
+                "p_value_vs_333": 0.99999,
+                "avg_r": -0.1337,
+                "total_r": -39.43,
+                "profit_factor": 0.797,
+                "max_dd_r": 47.71,
+                "max_concurrent": 1,
+                "buy": {
+                  "n": 168,
+                  "wins": 31,
+                  "wr": 18.45,
+                  "avg_r": -0.2641,
+                  "pct_of_trades": 56.9
+                },
+                "sell": {
+                  "n": 127,
+                  "wins": 35,
+                  "wr": 27.56,
+                  "avg_r": 0.0389,
+                  "pct_of_trades": 43.1
+                },
+                "p_value_vs_be": 0.99999,
+                "breakeven_wr_pct": 33.33
+              },
+              "Tier_B_Retail": {
+                "n": 294,
+                "wins": 66,
+                "losses": 192,
+                "timeouts": 36,
+                "win_rate": 22.45,
+                "wilson_ci_95": [
+                  18.05,
+                  27.56
+                ],
+                "p_value_vs_333": 0.99998,
+                "avg_r": -0.1393,
+                "total_r": -40.95,
+                "profit_factor": 0.789,
+                "max_dd_r": 49.16,
+                "max_concurrent": 1,
+                "buy": {
+                  "n": 166,
+                  "wins": 31,
+                  "wr": 18.67,
+                  "avg_r": -0.2697,
+                  "pct_of_trades": 56.5
+                },
+                "sell": {
+                  "n": 128,
+                  "wins": 35,
+                  "wr": 27.34,
+                  "avg_r": 0.0298,
+                  "pct_of_trades": 43.5
+                },
+                "p_value_vs_be": 0.99998,
+                "breakeven_wr_pct": 33.33
+              },
+              "Tier_C_News": {
+                "n": 295,
+                "wins": 65,
+                "losses": 194,
+                "timeouts": 36,
+                "win_rate": 22.03,
+                "wilson_ci_95": [
+                  17.68,
+                  27.11
+                ],
+                "p_value_vs_333": 0.99999,
+                "avg_r": -0.1499,
+                "total_r": -44.23,
+                "profit_factor": 0.775,
+                "max_dd_r": 53.71,
+                "max_concurrent": 1,
+                "buy": {
+                  "n": 165,
+                  "wins": 29,
+                  "wr": 17.58,
+                  "avg_r": -0.3023,
+                  "pct_of_trades": 55.9
+                },
+                "sell": {
+                  "n": 130,
+                  "wins": 36,
+                  "wr": 27.69,
+                  "avg_r": 0.0434,
+                  "pct_of_trades": 44.1
+                },
+                "p_value_vs_be": 0.99999,
+                "breakeven_wr_pct": 33.33
+              },
+              "Tier_B_OVERLAP_ONLY": {
+                "n": 142,
+                "wins": 36,
+                "losses": 82,
+                "timeouts": 24,
+                "win_rate": 25.35,
+                "wilson_ci_95": [
+                  18.91,
+                  33.09
+                ],
+                "p_value_vs_333": 0.98413,
+                "avg_r": -0.0002,
+                "total_r": -0.02,
+                "profit_factor": 1.0,
+                "max_dd_r": 30.03,
+                "max_concurrent": 1,
+                "buy": {
+                  "n": 78,
+                  "wins": 16,
+                  "wr": 20.51,
+                  "avg_r": -0.1602,
+                  "pct_of_trades": 54.9
+                },
+                "sell": {
+                  "n": 64,
+                  "wins": 20,
+                  "wr": 31.25,
+                  "avg_r": 0.1948,
+                  "pct_of_trades": 45.1
+                },
+                "p_value_vs_be": 0.98413,
+                "breakeven_wr_pct": 33.33
+              }
+            },
+            "raw_status": "REJECTED",
+            "raw_reasons": [
+              "Tier B E[R]=-0.1393 <= 0",
+              "Tier B PF=0.789 < 1.15"
+            ],
+            "meta": {
+              "ran": true,
+              "dev_events": 3075,
+              "oof_median_cutoff": 0.25662,
+              "hold_prob_std": 0.04598,
+              "Tier_B_Retail": {
+                "n": 188,
+                "wins": 51,
+                "losses": 126,
+                "timeouts": 11,
+                "win_rate": 27.13,
+                "wilson_ci_95": [
+                  21.28,
+                  33.89
+                ],
+                "p_value_vs_333": 0.97179,
+                "avg_r": -0.1051,
+                "total_r": -19.76,
+                "profit_factor": 0.845,
+                "max_dd_r": 24.75,
+                "max_concurrent": 1,
+                "buy": {
+                  "n": 91,
+                  "wins": 19,
+                  "wr": 20.88,
+                  "avg_r": -0.3425,
+                  "pct_of_trades": 48.4
+                },
+                "sell": {
+                  "n": 97,
+                  "wins": 32,
+                  "wr": 32.99,
+                  "avg_r": 0.1177,
+                  "pct_of_trades": 51.6
+                },
+                "p_value_vs_be": 0.97179,
+                "breakeven_wr_pct": 33.33
+              },
+              "Tier_C_News": {
+                "n": 189,
+                "wins": 51,
+                "losses": 127,
+                "timeouts": 11,
+                "win_rate": 26.98,
+                "wilson_ci_95": [
+                  21.16,
+                  33.72
+                ],
+                "p_value_vs_333": 0.97477,
+                "avg_r": -0.1103,
+                "total_r": -20.85,
+                "profit_factor": 0.837,
+                "max_dd_r": 24.76,
+                "max_concurrent": 1,
+                "buy": {
+                  "n": 91,
+                  "wins": 18,
+                  "wr": 19.78,
+                  "avg_r": -0.3757,
+                  "pct_of_trades": 48.1
+                },
+                "sell": {
+                  "n": 98,
+                  "wins": 33,
+                  "wr": 33.67,
+                  "avg_r": 0.1361,
+                  "pct_of_trades": 51.9
+                },
+                "p_value_vs_be": 0.97477,
+                "breakeven_wr_pct": 33.33
+              },
+              "status": "REJECTED",
+              "reasons": [
+                "Tier B E[R]=-0.1051 <= 0",
+                "Tier B PF=0.845 < 1.15"
+              ]
+            }
+          }
+        }
+      },
+      "ASIAN_RANGE_BO": {
+        "total_events": 424,
+        "rr_configs": {
+          "RR_1_1.5": {
+            "raw": {
+              "Tier_A_MT5": {
+                "n": 39,
+                "wins": 23,
+                "losses": 16,
+                "timeouts": 0,
+                "win_rate": 58.97,
+                "wilson_ci_95": [
+                  43.42,
+                  72.92
+                ],
+                "p_value_vs_333": 0.0009,
+                "avg_r": 0.4744,
+                "total_r": 18.5,
+                "profit_factor": 2.156,
+                "max_dd_r": 4.5,
+                "max_concurrent": 1,
+                "buy": {
+                  "n": 12,
+                  "wins": 7,
+                  "wr": 58.33,
+                  "avg_r": 0.4583,
+                  "pct_of_trades": 30.8
+                },
+                "sell": {
+                  "n": 27,
+                  "wins": 16,
+                  "wr": 59.26,
+                  "avg_r": 0.4815,
+                  "pct_of_trades": 69.2
+                },
+                "p_value_vs_be": 0.01283,
+                "breakeven_wr_pct": 40.0
+              },
+              "Tier_B_Retail": {
+                "n": 39,
+                "wins": 23,
+                "losses": 16,
+                "timeouts": 0,
+                "win_rate": 58.97,
+                "wilson_ci_95": [
+                  43.42,
+                  72.92
+                ],
+                "p_value_vs_333": 0.0009,
+                "avg_r": 0.4744,
+                "total_r": 18.5,
+                "profit_factor": 2.156,
+                "max_dd_r": 4.5,
+                "max_concurrent": 1,
+                "buy": {
+                  "n": 12,
+                  "wins": 7,
+                  "wr": 58.33,
+                  "avg_r": 0.4583,
+                  "pct_of_trades": 30.8
+                },
+                "sell": {
+                  "n": 27,
+                  "wins": 16,
+                  "wr": 59.26,
+                  "avg_r": 0.4815,
+                  "pct_of_trades": 69.2
+                },
+                "p_value_vs_be": 0.01283,
+                "breakeven_wr_pct": 40.0
+              },
+              "Tier_C_News": {
+                "n": 39,
+                "wins": 23,
+                "losses": 16,
+                "timeouts": 0,
+                "win_rate": 58.97,
+                "wilson_ci_95": [
+                  43.42,
+                  72.92
+                ],
+                "p_value_vs_333": 0.0009,
+                "avg_r": 0.4744,
+                "total_r": 18.5,
+                "profit_factor": 2.156,
+                "max_dd_r": 4.5,
+                "max_concurrent": 1,
+                "buy": {
+                  "n": 12,
+                  "wins": 7,
+                  "wr": 58.33,
+                  "avg_r": 0.4583,
+                  "pct_of_trades": 30.8
+                },
+                "sell": {
+                  "n": 27,
+                  "wins": 16,
+                  "wr": 59.26,
+                  "avg_r": 0.4815,
+                  "pct_of_trades": 69.2
+                },
+                "p_value_vs_be": 0.01283,
+                "breakeven_wr_pct": 40.0
+              },
+              "Tier_B_OVERLAP_ONLY": {
+                "n": 0,
+                "wins": 0,
+                "losses": 0,
+                "timeouts": 0,
+                "win_rate": 0.0,
+                "wilson_ci_95": [
+                  0.0,
+                  0.0
+                ],
+                "p_value_vs_333": 1.0,
+                "avg_r": 0.0,
+                "total_r": 0.0,
+                "profit_factor": 0.0,
+                "max_dd_r": 0.0,
+                "max_concurrent": 0,
+                "buy": {
+                  "n": 0,
+                  "wins": 0,
+                  "wr": 0.0,
+                  "avg_r": 0.0,
+                  "pct_of_trades": 0.0
+                },
+                "sell": {
+                  "n": 0,
+                  "wins": 0,
+                  "wr": 0.0,
+                  "avg_r": 0.0,
+                  "pct_of_trades": 0.0
+                },
+                "p_value_vs_be": 1.0,
+                "breakeven_wr_pct": 40.0
+              }
+            },
+            "raw_status": "REJECTED",
+            "raw_reasons": [
+              "Holdout N=39 < 40"
+            ],
+            "meta": {
+              "ran": true,
+              "dev_events": 327,
+              "oof_median_cutoff": 0.43648,
+              "hold_prob_std": 0.00896,
+              "Tier_B_Retail": {
+                "n": 20,
+                "wins": 8,
+                "losses": 12,
+                "timeouts": 0,
+                "win_rate": 40.0,
+                "wilson_ci_95": [
+                  21.88,
+                  61.34
+                ],
+                "p_value_vs_333": 0.33853,
+                "avg_r": 0.0,
+                "total_r": 0.0,
+                "profit_factor": 1.0,
+                "max_dd_r": 9.5,
+                "max_concurrent": 1,
+                "buy": {
+                  "n": 8,
+                  "wins": 4,
+                  "wr": 50.0,
+                  "avg_r": 0.25,
+                  "pct_of_trades": 40.0
+                },
+                "sell": {
+                  "n": 12,
+                  "wins": 4,
+                  "wr": 33.33,
+                  "avg_r": -0.1667,
+                  "pct_of_trades": 60.0
+                },
+                "p_value_vs_be": 0.58411,
+                "breakeven_wr_pct": 40.0
+              },
+              "Tier_C_News": {
+                "n": 20,
+                "wins": 8,
+                "losses": 12,
+                "timeouts": 0,
+                "win_rate": 40.0,
+                "wilson_ci_95": [
+                  21.88,
+                  61.34
+                ],
+                "p_value_vs_333": 0.33853,
+                "avg_r": 0.0,
+                "total_r": 0.0,
+                "profit_factor": 1.0,
+                "max_dd_r": 9.5,
+                "max_concurrent": 1,
+                "buy": {
+                  "n": 8,
+                  "wins": 4,
+                  "wr": 50.0,
+                  "avg_r": 0.25,
+                  "pct_of_trades": 40.0
+                },
+                "sell": {
+                  "n": 12,
+                  "wins": 4,
+                  "wr": 33.33,
+                  "avg_r": -0.1667,
+                  "pct_of_trades": 60.0
+                },
+                "p_value_vs_be": 0.58411,
+                "breakeven_wr_pct": 40.0
+              },
+              "status": "REJECTED",
+              "reasons": [
+                "Holdout N=20 < 40",
+                "Tier B E[R]=+0.0000 <= 0",
+                "Tier B PF=1.000 < 1.15"
+              ]
+            }
+          },
+          "RR_1_2.0": {
+            "raw": {
+              "Tier_A_MT5": {
+                "n": 36,
+                "wins": 15,
+                "losses": 19,
+                "timeouts": 2,
+                "win_rate": 41.67,
+                "wilson_ci_95": [
+                  27.14,
+                  57.8
+                ],
+                "p_value_vs_333": 0.18723,
+                "avg_r": 0.3511,
+                "total_r": 12.64,
+                "profit_factor": 1.665,
+                "max_dd_r": 5.0,
+                "max_concurrent": 1,
+                "buy": {
+                  "n": 12,
+                  "wins": 4,
+                  "wr": 33.33,
+                  "avg_r": 0.1187,
+                  "pct_of_trades": 33.3
+                },
+                "sell": {
+                  "n": 24,
+                  "wins": 11,
+                  "wr": 45.83,
+                  "avg_r": 0.4674,
+                  "pct_of_trades": 66.7
+                },
+                "p_value_vs_be": 0.18723,
+                "breakeven_wr_pct": 33.33
+              },
+              "Tier_B_Retail": {
+                "n": 36,
+                "wins": 15,
+                "losses": 19,
+                "timeouts": 2,
+                "win_rate": 41.67,
+                "wilson_ci_95": [
+                  27.14,
+                  57.8
+                ],
+                "p_value_vs_333": 0.18723,
+                "avg_r": 0.3506,
+                "total_r": 12.62,
+                "profit_factor": 1.664,
+                "max_dd_r": 5.0,
+                "max_concurrent": 1,
+                "buy": {
+                  "n": 12,
+                  "wins": 4,
+                  "wr": 33.33,
+                  "avg_r": 0.1182,
+                  "pct_of_trades": 33.3
+                },
+                "sell": {
+                  "n": 24,
+                  "wins": 11,
+                  "wr": 45.83,
+                  "avg_r": 0.4667,
+                  "pct_of_trades": 66.7
+                },
+                "p_value_vs_be": 0.18723,
+                "breakeven_wr_pct": 33.33
+              },
+              "Tier_C_News": {
+                "n": 36,
+                "wins": 15,
+                "losses": 19,
+                "timeouts": 2,
+                "win_rate": 41.67,
+                "wilson_ci_95": [
+                  27.14,
+                  57.8
+                ],
+                "p_value_vs_333": 0.18723,
+                "avg_r": 0.3501,
+                "total_r": 12.6,
+                "profit_factor": 1.663,
+                "max_dd_r": 5.0,
+                "max_concurrent": 1,
+                "buy": {
+                  "n": 12,
+                  "wins": 4,
+                  "wr": 33.33,
+                  "avg_r": 0.1176,
+                  "pct_of_trades": 33.3
+                },
+                "sell": {
+                  "n": 24,
+                  "wins": 11,
+                  "wr": 45.83,
+                  "avg_r": 0.4664,
+                  "pct_of_trades": 66.7
+                },
+                "p_value_vs_be": 0.18723,
+                "breakeven_wr_pct": 33.33
+              },
+              "Tier_B_OVERLAP_ONLY": {
+                "n": 0,
+                "wins": 0,
+                "losses": 0,
+                "timeouts": 0,
+                "win_rate": 0.0,
+                "wilson_ci_95": [
+                  0.0,
+                  0.0
+                ],
+                "p_value_vs_333": 1.0,
+                "avg_r": 0.0,
+                "total_r": 0.0,
+                "profit_factor": 0.0,
+                "max_dd_r": 0.0,
+                "max_concurrent": 0,
+                "buy": {
+                  "n": 0,
+                  "wins": 0,
+                  "wr": 0.0,
+                  "avg_r": 0.0,
+                  "pct_of_trades": 0.0
+                },
+                "sell": {
+                  "n": 0,
+                  "wins": 0,
+                  "wr": 0.0,
+                  "avg_r": 0.0,
+                  "pct_of_trades": 0.0
+                },
+                "p_value_vs_be": 1.0,
+                "breakeven_wr_pct": 33.33
+              }
+            },
+            "raw_status": "REJECTED",
+            "raw_reasons": [
+              "Holdout N=36 < 40"
+            ],
+            "meta": {
+              "ran": true,
+              "dev_events": 327,
+              "oof_median_cutoff": 0.3276,
+              "hold_prob_std": 0.0209,
+              "Tier_B_Retail": {
+                "n": 10,
+                "wins": 3,
+                "losses": 6,
+                "timeouts": 1,
+                "win_rate": 30.0,
+                "wilson_ci_95": [
+                  10.78,
+                  60.32
+                ],
+                "p_value_vs_333": 0.70086,
+                "avg_r": 0.1202,
+                "total_r": 1.2,
+                "profit_factor": 1.2,
+                "max_dd_r": 3.8,
+                "max_concurrent": 1,
+                "buy": {
+                  "n": 4,
+                  "wins": 2,
+                  "wr": 50.0,
+                  "avg_r": 0.5,
+                  "pct_of_trades": 40.0
+                },
+                "sell": {
+                  "n": 6,
+                  "wins": 1,
+                  "wr": 16.67,
+                  "avg_r": -0.133,
+                  "pct_of_trades": 60.0
+                },
+                "p_value_vs_be": 0.70086,
+                "breakeven_wr_pct": 33.33
+              },
+              "Tier_C_News": {
+                "n": 10,
+                "wins": 3,
+                "losses": 6,
+                "timeouts": 1,
+                "win_rate": 30.0,
+                "wilson_ci_95": [
+                  10.78,
+                  60.32
+                ],
+                "p_value_vs_333": 0.70086,
+                "avg_r": 0.1193,
+                "total_r": 1.19,
+                "profit_factor": 1.199,
+                "max_dd_r": 3.81,
+                "max_concurrent": 1,
+                "buy": {
+                  "n": 4,
+                  "wins": 2,
+                  "wr": 50.0,
+                  "avg_r": 0.5,
+                  "pct_of_trades": 40.0
+                },
+                "sell": {
+                  "n": 6,
+                  "wins": 1,
+                  "wr": 16.67,
+                  "avg_r": -0.1345,
+                  "pct_of_trades": 60.0
+                },
+                "p_value_vs_be": 0.70086,
+                "breakeven_wr_pct": 33.33
+              },
+              "status": "REJECTED",
+              "reasons": [
+                "Holdout N=10 < 40"
+              ]
+            }
+          }
+        }
+      }
+    }
+  },
+  "elapsed_seconds": 29.42
+}
